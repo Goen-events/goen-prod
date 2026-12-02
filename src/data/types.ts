@@ -157,7 +157,7 @@ export interface Attendee {
 export interface Interaction {
   id: ID;
   contactId: ID;
-  kind: 'met' | 'opened_chat' | 'reminder_done';
+  kind: 'met' | 'opened_chat' | 'reminder_done' | 'sent_times';
   channel?: Platform;
   at: ISODate;
 }

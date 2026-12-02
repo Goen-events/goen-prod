@@ -33,7 +33,6 @@ export default function RootLayout() {
             {/* Editors open as a page sheet over the current screen, which scales back behind it (iOS). */}
             <Stack.Screen name="checkin/note" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="person/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="person/add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="propose/calendar" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="cards/share" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="scan/index" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
