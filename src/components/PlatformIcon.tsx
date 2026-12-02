@@ -78,3 +78,12 @@ export const platformLabel: Record<Platform, string> = {
   calendar: 'Calendar',
   other: 'Link',
 };
+
+export function GoogleGlyph({ size = 18, color = colors.ink }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M20.5 12.2c0 4.7-3.4 8.3-8.4 8.3a8.5 8.5 0 1 1 5.7-14.8" />
+      <Path d="M20.5 12.2H12.4" />
+    </Svg>
+  );
+}
