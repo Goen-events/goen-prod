@@ -18,6 +18,7 @@ export function Screen({
   dark = false,
   contentStyle,
   bottomInset = 0,
+  edgeTop = false,
 }: {
   children: ReactNode;
   footer?: ReactNode;
@@ -29,6 +30,8 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   /** extra bottom space (e.g. for the floating tab bar) */
   bottomInset?: number;
+  /** draw content under the status bar (dark headers handle the inset themselves) */
+  edgeTop?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const pad = padded ? { paddingHorizontal: space.gutter } : null;
@@ -48,7 +51,7 @@ export function Screen({
   return (
     <View style={[styles.outer, { backgroundColor: bg }]}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.column, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.column, { paddingTop: edgeTop ? 0 : insets.top }]}>
         {header}
         {body}
         {footer ? <View style={[pad, { paddingBottom: Math.max(insets.bottom, 16) + 4, paddingTop: 8, gap: 10 }]}>{footer}</View> : null}
