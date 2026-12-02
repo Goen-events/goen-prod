@@ -1,0 +1,10 @@
+project_id = "goen"
+
+[functions.swap-back]
+verify_jwt = false
+
+[functions.pick-time]
+verify_jwt = false
+
+[functions.morning-digest]
+verify_jwt = false
