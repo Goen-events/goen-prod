@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, Check, ChevronLeft, MapPin } from 'lucide-react-native';
+import { NotFound } from '@/components/NotFound';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card, IconButton } from '@/components/ui';
@@ -24,7 +25,7 @@ export default function Propose() {
   const [slots, setSlots] = useState(initial);
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
-  if (!c) return null;
+  if (!c) return <NotFound title="Person not found" />;
   const first = firstName(c.name);
   const chosen = slots.filter((s) => s.selected).length;
 
@@ -32,8 +33,9 @@ export default function Propose() {
     const token = randomToken();
     const title = `Coffee with ${state.profile.firstName}`;
     const draft = { contactId: c.id, title, slots, place: place || undefined, note: note || undefined, publicToken: token, pickedIndex: null, parties: [{ role: 'proposer' as const }, { role: 'invitee' as const, contactId: c.id, confirmedAt: null }] };
-    const tid = actions.saveTimeOptions(draft);
-    await sendTimeOptions({ ...draft, id: tid, createdAt: new Date().toISOString() });
+    const res = await sendTimeOptions({ ...draft, id: 'pending', createdAt: new Date().toISOString() });
+    if (!res.ok) return; // share cancelled: nothing saved, stay here so they can try again
+    actions.saveTimeOptions(draft);
     actions.logInteraction({ contactId: c.id, kind: 'sent_times' });
     router.back();
   };

@@ -6,6 +6,7 @@
  * Either way nothing is saved until the user taps Save.
  */
 import type { Contact } from '@/data/types';
+import { escapeRegExp } from '@/data/selectors';
 import { at } from '@/data/time';
 
 export interface Extraction {
@@ -24,8 +25,8 @@ export function localExtract(raw: string, contacts: Contact[]): Extraction {
   // Who is it about? Prefer an existing contact's first name, else "Met <Name>".
   let contact: Contact | undefined;
   for (const c of contacts) {
-    const first = c.name.split(' ')[0];
-    if (new RegExp(`\\b${first}\\b`, 'i').test(text)) {
+    const first = c.name.trim().split(/\s+/)[0];
+    if (first && new RegExp(`\\b${escapeRegExp(first)}\\b`, 'i').test(text)) {
       contact = c;
       break;
     }

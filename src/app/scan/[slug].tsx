@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Check, ChevronRight, Mic, Plus, X } from 'lucide-react-native';
 import { openChat } from '@/actions';
+import { NotFound } from '@/components/NotFound';
 import { Logo } from '@/components/Logo';
 import { PlatformIcon, platformLabel } from '@/components/PlatformIcon';
 import { Txt } from '@/components/Txt';
@@ -25,7 +26,7 @@ export default function ScanProfile() {
   const { state, actions } = useGoen();
   const card = findCard(slug);
   const [done, setDone] = useState<string[]>([]);
-  if (!card) return null;
+  if (!card) return <NotFound title="Card not found" />;
 
   const save = (withNote: boolean) => {
     const existing = state.contacts.find((c) => c.goenUserId === card.goenUserId);

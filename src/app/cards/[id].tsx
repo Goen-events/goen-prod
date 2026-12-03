@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Plus, Sparkle } from 'lucide-react-native';
+import { NotFound } from '@/components/NotFound';
 import { AuthHeader } from '@/components/AuthHeader';
 import { Field } from '@/components/Field';
 import { GoenCardView } from '@/components/GoenCardView';
@@ -23,7 +24,7 @@ export default function CardLinks() {
   const [name, setName] = useState(card?.name ?? '');
   const [picked, setPicked] = useState<Platform[]>(card?.links ?? []);
   const [tone, setTone] = useState<GoenCard['tone']>(card?.tone ?? 'deep');
-  if (!card) return null;
+  if (!card) return <NotFound title="Card not found" />;
   const links = state.profile.links.filter((l) => l.value);
   const toggle = (p: Platform) => setPicked((x) => (x.includes(p) ? x.filter((y) => y !== p) : [...x, p]));
   const save = () => {

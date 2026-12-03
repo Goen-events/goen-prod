@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform as RNPlatform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Chip } from '@/components/ui';
 import { useGoen } from '@/data/store';
+import { choose } from '@/features/dialog';
 import { type Place, searchCities } from '@/features/places';
 import { colors } from '@/theme/tokens';
 
@@ -19,10 +20,17 @@ export default function EditProfile() {
   const dirty = (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k] !== p[k]);
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  const [picked, setPicked] = useState(p.city);
+  const searching = form.city.length >= 2 && form.city !== picked;
   useEffect(() => {
-    if (form.city.length < 2 || form.city === p.city) return setCities([]);
-    searchCities(form.city).then(setCities);
-  }, [form.city, p.city]);
+    if (!searching) return;
+    let live = true;
+    searchCities(form.city).then((r) => live && setCities(r));
+    return () => {
+      live = false;
+    };
+  }, [form.city, searching]);
+  const shown = searching ? cities : [];
 
   const save = () => {
     actions.updateProfile({ ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim() });
@@ -32,13 +40,10 @@ export default function EditProfile() {
 
   const back = () => {
     if (!dirty) return router.back();
-    if (RNPlatform.OS === 'web') {
-      if (globalThis.confirm?.('Save your changes?')) save();
-      return router.back();
-    }
-    Alert.alert('Save your changes?', undefined, [
-      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+    choose('Save your changes?', [
       { text: 'Save', onPress: () => (save(), router.back()) },
+      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+      { text: 'Keep editing', style: 'cancel' },
     ]);
   };
 
@@ -78,9 +83,9 @@ export default function EditProfile() {
         <Field label="Your story" value={form.bio} onChangeText={set('bio')} multiline hint={`${form.bio.length}/160`} maxLength={160} />
         <View style={{ gap: 8 }}>
           <Field label="City" value={form.city} onChangeText={set('city')} placeholder="Start typing" />
-          {cities.length ? (
+          {shown.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {cities.map((c) => (
+              {shown.map((c) => (
                 <Chip
                   key={c.id}
                   small
@@ -88,7 +93,7 @@ export default function EditProfile() {
                   onPress={() => {
                     setForm((f) => ({ ...f, city: c.name }));
                     actions.updateProfile({ cityRegion: c.region, placeId: c.id });
-                    setCities([]);
+                    setPicked(c.name);
                   }}
                 />
               ))}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NotFound } from '@/components/NotFound';
 import { DictatePill } from '@/components/DictatePill';
 import { Txt } from '@/components/Txt';
 import { Avatar, Chip } from '@/components/ui';
@@ -26,7 +27,7 @@ export default function NoteSheet() {
   const [text, setText] = useState(kind === 'context' ? '' : existingRem?.why ?? '');
   const [voice, setVoice] = useState(false);
   const [when, setWhen] = useState(existingRem?.dueAt ?? at(1, 9));
-  if (!c) return null;
+  if (!c) return <NotFound title="Person not found" />;
   const first = firstName(c.name);
   const ev = state.events.find((e) => e.id === event);
   const whenOptions = [

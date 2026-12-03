@@ -1,22 +1,25 @@
 // "Ask about my network": answers only from the caller's own notes (RLS + security invoker).
-// Secrets: ANTHROPIC_API_KEY, EMBEDDINGS_API_KEY (Voyage).
+// Secrets: ANTHROPIC_API_KEY, ANTHROPIC_MODEL, EMBEDDINGS_API_KEY (Voyage).
 import { claude } from '../_shared/claude.ts';
-import { env, handler, json, requireUser } from '../_shared/http.ts';
+import { embed } from '../_shared/embed.ts';
+import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { handler, json, requireUser } from '../_shared/http.ts';
 
-async function embed(text: string): Promise<number[]> {
-  const r = await fetch('https://api.voyageai.com/v1/embeddings', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env('EMBEDDINGS_API_KEY')}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'voyage-3', input: [text] }),
-  });
-  if (!r.ok) throw new Error(`Embeddings ${r.status}`);
-  return (await r.json()).data[0].embedding;
+/** Embed the caller's notes that have no embedding yet (new notes since last ask). */
+async function backfill(sb: SupabaseClient) {
+  const { data: pending } = await sb.from('notes').select('id, text').is('embedding', null).limit(100);
+  if (!pending?.length) return;
+  const vectors = await embed(pending.map((n) => n.text));
+  await Promise.all(pending.map((n, i) => sb.from('notes').update({ embedding: JSON.stringify(vectors[i]) }).eq('id', n.id)));
 }
 
 handler(async (req) => {
   const { sb } = await requireUser(req);
   const { question } = await req.json();
-  const { data: hits, error } = await sb.rpc('match_notes', { query_embedding: await embed(question), match_count: 12 });
+  if (!question || typeof question !== 'string') return json({ error: 'Ask a question' }, 400);
+  await backfill(sb);
+  const [q] = await embed([question], 'query');
+  const { data: hits, error } = await sb.rpc('match_notes', { query_embedding: JSON.stringify(q), match_count: 12 });
   if (error) return json({ error: error.message }, 400);
   const ids = [...new Set((hits ?? []).map((h: any) => h.contact_id))];
   const { data: people } = await sb.from('contacts').select('id, display_name, headline, company').in('id', ids);

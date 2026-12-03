@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronLeft, ScanLine, Star } from 'lucide-react-native';
+import { NotFound } from '@/components/NotFound';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Avatar, Card, IconButton } from '@/components/ui';
@@ -23,9 +24,10 @@ export default function WhoToMeet() {
   const att = state.attendance.find((a) => a.eventId === id);
   const [editing, setEditing] = useState(false);
   const [goal, setGoal] = useState(att?.goal ?? '');
-  if (!e) return null;
+  const [now] = useState(Date.now);
+  if (!e) return <NotFound title="Event not found" />;
   const people = rankedAttendees(state, e.id);
-  const live = dayDiff(e.startsAt) === 0 && new Date(e.endsAt).getTime() > Date.now();
+  const live = dayDiff(e.startsAt) === 0 && new Date(e.endsAt).getTime() > now;
   const shortlisted = people.filter((p) => state.wantToMeet.includes(p.id)).length;
 
   return (

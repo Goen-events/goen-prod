@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Bell, BellOff, CalendarDays, Check, ChevronLeft, ChevronRight, Mic, MoreHorizontal, Plus } from 'lucide-react-native';
+import { NotFound } from '@/components/NotFound';
 import { PlatformIcon, platformLabel } from '@/components/PlatformIcon';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
@@ -11,7 +12,9 @@ import { aboutSummary, aboutTags, contactById, firstName, linkedIdentities, note
 import { useGoen } from '@/data/store';
 import { dueLabel, shortDate } from '@/data/time';
 import type { Platform } from '@/data/types';
+import { choose } from '@/features/dialog';
 import { useOpenChat } from '@/features/people/useOpenChat';
+import { validateLink } from '@/features/profile/validate';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 const ADDABLE: Platform[] = ['linkedin', 'instagram', 'email', 'whatsapp', 'x', 'telegram', 'wechat', 'website'];
@@ -25,8 +28,9 @@ export default function Person() {
   const [showNotes, setShowNotes] = useState(false);
   const [adding, setAdding] = useState<Platform | null>(null);
   const [handle, setHandle] = useState('');
+  const [handleErr, setHandleErr] = useState<string | null>(null);
   const c = contactById(state, id);
-  if (!c) return null;
+  if (!c) return <NotFound title="Person not found" />;
   const first = firstName(c.name);
   const linked = linkedIdentities(state, c.id);
   const suggested = suggestedIdentities(state, c.id);
@@ -40,6 +44,9 @@ export default function Person() {
 
   const addPlatform = () => {
     if (!adding || !handle.trim()) return;
+    const err = validateLink(adding, handle);
+    if (err) return setHandleErr(err);
+    setHandleErr(null);
     if (adding === 'whatsapp') actions.updateContact(c.id, { phone: handle.trim() });
     else actions.addIdentity({ contactId: c.id, platform: adding, handle: handle.trim(), status: 'linked', source: 'manual' });
     setAdding(null);
@@ -47,7 +54,7 @@ export default function Person() {
   };
 
   const more = () =>
-    Alert.alert(c.name, undefined, [
+    choose(c.name, [
       { text: c.muted ? 'Unmute nudges' : 'Mute nudges', onPress: () => actions.updateContact(c.id, { muted: !c.muted }) },
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -103,13 +110,18 @@ export default function Person() {
             ))}
           </View>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <TextInput value={handle} onChangeText={setHandle} autoFocus autoCapitalize="none" placeholder={adding === 'whatsapp' ? '+61 400 000 000' : adding === 'email' ? 'name@example.com' : '@handle or link'} placeholderTextColor={colors.tan} style={{ flex: 1, height: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.tanSoft, paddingHorizontal: 12, fontFamily: fonts[500], fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object} />
+            <TextInput value={handle} onChangeText={(t) => (setHandle(t), setHandleErr(null))} onSubmitEditing={addPlatform} autoFocus autoCapitalize="none" placeholder={adding === 'whatsapp' ? '+61 400 000 000' : adding === 'email' ? 'name@example.com' : '@handle or link'} placeholderTextColor={colors.tan} style={{ flex: 1, height: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.tanSoft, paddingHorizontal: 12, fontFamily: fonts[500], fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object} />
             <Pressable onPress={addPlatform} style={{ height: 44, borderRadius: 999, paddingHorizontal: 16, backgroundColor: colors.red, justifyContent: 'center' }}>
               <Txt variant="small" weight={700} color={colors.white}>
                 Link
               </Txt>
             </Pressable>
           </View>
+          {handleErr ? (
+            <Txt variant="small" color={colors.red}>
+              {handleErr}
+            </Txt>
+          ) : null}
           <Txt variant="tiny">You’re linking this to {c.name}. goen never links profiles on a guess.</Txt>
         </Card>
       ) : null}
@@ -236,7 +248,7 @@ export default function Person() {
                 </View>
                 <Pressable
                   onPress={async () => {
-                    await openChat(c, primary);
+                    if (!(await openChat(c, primary))) return;
                     actions.addReminder({ contactId: c.id, text: `Follow up with ${first}`, why: `Intro to ${firstName(k.name)}`, dueAt: new Date(Date.now() + 3 * 864e5).toISOString(), source: 'manual', channel: primary, kind: 'intro' });
                   }}
                   style={{ height: 34, borderRadius: 999, paddingHorizontal: 12, backgroundColor: colors.blushSoft, justifyContent: 'center' }}

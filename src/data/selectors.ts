@@ -5,7 +5,9 @@ import { dayDiff, isThisMonth, startOfDay, weeksSince } from './time';
 
 export const contactById = (s: State, id?: ID) => s.contacts.find((c) => c.id === id);
 
-export const firstName = (name: string) => name.split(' ')[0];
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const identitiesFor = (s: State, contactId: ID) => s.identities.filter((i) => i.contactId === contactId);
 export const linkedIdentities = (s: State, contactId: ID) => identitiesFor(s, contactId).filter((i) => i.status === 'linked');
@@ -179,7 +181,7 @@ export function whoTheyKnow(s: State, contactId: ID) {
   const c = contactById(s, contactId);
   if (!c) return [];
   const mine = notesFor(s, contactId).map((n) => n.text).join(' ');
-  return s.contacts.filter((o) => o.id !== contactId && mine.includes(firstName(o.name)));
+  return s.contacts.filter((o) => o.id !== contactId && new RegExp(`\\b${escapeRegExp(firstName(o.name))}\\b`).test(mine));
 }
 
 export function reminderPerson(s: State, r: Reminder) {

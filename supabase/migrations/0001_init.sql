@@ -104,6 +104,7 @@ create table public.contact_identities (
   updated_at timestamptz not null default now()
 );
 select public._own('public.contact_identities');
+create unique index contact_identities_unique on public.contact_identities (contact_id, platform, handle);
 
 -- Events -------------------------------------------------------------------
 create table public.events (
@@ -188,7 +189,7 @@ create table public.time_options (
   slots jsonb not null,                        -- [{start, end, selected}]
   place text,
   note text,
-  public_token text not null unique default encode(gen_random_bytes(9), 'base64'),
+  public_token text not null unique default encode(gen_random_bytes(12), 'hex'),  -- URL-safe
   picked_index int,
   parties jsonb not null default '[]',
   created_at timestamptz not null default now(),

@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Platform as RNPlatform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Linking, Platform as RNPlatform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Download } from 'lucide-react-native';
 import { profileUrl, shareLink, vCard } from '@/actions';
+import { NotFound } from '@/components/NotFound';
 import { Logo } from '@/components/Logo';
 import { PlatformIcon, platformLabel } from '@/components/PlatformIcon';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card } from '@/components/ui';
 import { useGoen } from '@/data/store';
 import { colors, fonts, MAX_WIDTH, radius } from '@/theme/tokens';
-import { Linking } from 'react-native';
 
 /**
  * 7 · What a non-user sees: public web page for goen.me/<slug>. Works without the app.
@@ -21,13 +21,13 @@ export default function SharedCard() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const { state, actions } = useGoen();
-  const card = state.cards.find((c) => c.slug === slug) ?? state.cards.find((c) => c.slug === state.profile.handle);
+  const card = state.cards.find((c) => c.slug === slug && c.published);
   const p = state.profile;
   const [reach, setReach] = useState('');
   const [name, setName] = useState('');
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
-  if (!card) return null;
+  if (!card) return <NotFound publicPage title="This card isn’t available" body="Ask them to share it again." />;
   const first = p.firstName || 'them';
   const links = p.links.filter((l) => card.links.includes(l.platform) && l.value && !l.hidden);
 

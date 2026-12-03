@@ -21,7 +21,8 @@ export default function Checkin() {
 
   const finish = () => {
     if (ev) actions.updateAttendance(ev.id, { checkedIn: true });
-    router.canGoBack() ? router.back() : router.replace('/today');
+    if (router.canGoBack()) router.back();
+    else router.replace('/today');
   };
 
   return (

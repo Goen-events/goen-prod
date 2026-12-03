@@ -57,6 +57,11 @@ Public client keys go in `app.json` / `EXPO_PUBLIC_*`. Everything else is a Supa
 | `CRON_SECRET`, `EXPO_ACCESS_TOKEN` | Any long random string; Expo account | morning-digest |
 | `CARD_HOST` | `goen.me` | publish-card, wallet-pass |
 
+## Before launch
+
+- `swap-back` and `pick-time` are public endpoints. They validate input, but need rate limiting (per IP and per card/token) before launch.
+- Edge functions typecheck with `deno check supabase/functions/*/index.ts` (run it from a folder without the app's `package.json`, or add a `deno.json`).
+
 ## Platform limits
 
 - LinkedIn sign-in gives only your own name, email and photo. Your connections come from LinkedIn's data export (`Connections.csv`), imported as suggestions to review.

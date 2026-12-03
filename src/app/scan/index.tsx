@@ -22,7 +22,6 @@ export default function Scan() {
   const card = findCard('maya')!;
 
   useEffect(() => {
-    setFound(false);
     const t = setTimeout(() => setFound(true), 1400);
     return () => clearTimeout(t);
   }, [mode]);
@@ -47,7 +46,11 @@ export default function Scan() {
           <IconButton icon={X} tone="glass" label="Close" onPress={close} />
           <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, padding: 4 }}>
             {(['qr', 'paper'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={{ paddingHorizontal: 14, height: 34, justifyContent: 'center', borderRadius: 999, backgroundColor: mode === m ? colors.white : 'transparent' }}>
+              <Pressable key={m} onPress={() => {
+                if (m === mode) return;
+                setFound(false);
+                setMode(m);
+              }} style={{ paddingHorizontal: 14, height: 34, justifyContent: 'center', borderRadius: 999, backgroundColor: mode === m ? colors.white : 'transparent' }}>
                 <Txt variant="small" weight={700} color={mode === m ? colors.ink : colors.white}>
                   {m === 'qr' ? 'QR code' : 'Paper card'}
                 </Txt>

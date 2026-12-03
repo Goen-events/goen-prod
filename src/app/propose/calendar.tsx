@@ -14,7 +14,7 @@ const HOUR = 52;
 /** 14b · ProposeCal: one day at a time. Busy (grey), Offering (red), the rest is free. */
 export default function ProposeCalendar() {
   const [day, setDay] = useState(1);
-  const busy = useMemo(busyBlocks, []);
+  const busy = useMemo(() => busyBlocks(), []);
   const offering = useMemo(() => threeFreeSlots(), []);
   const dayStart = new Date(at(day, 0)).getTime();
   const inDay = (iso: string) => {

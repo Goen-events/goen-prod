@@ -63,7 +63,7 @@ export default function CardLive() {
           Your card is live.
         </Txt>
         <Txt color={colors.muted} align="center" style={{ marginTop: 8, maxWidth: 320 }}>
-          Share it by QR, tap or link. Edits sync wherever it's been shared.
+          Share it by QR, tap or link. Edits sync wherever it’s been shared.
         </Txt>
       </View>
       <GoenCardView card={card} footerRight={url} style={{ marginTop: 32 }} />

@@ -12,7 +12,7 @@ import { Txt } from './Txt';
 export function DictatePill({ onText, sample, label = 'Tap to dictate' }: { onText: (t: string) => void; sample: string; label?: string }) {
   const [on, setOn] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => () => {
     if (timer.current) clearInterval(timer.current);

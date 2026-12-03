@@ -50,6 +50,12 @@ export default function Assistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The dictation timer outlives renders; always call the latest submit.
+  const submitRef = useRef<(raw: string, voice?: boolean) => void>(() => {});
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+
   const push = (m: Msg) => {
     setMsgs((x) => [...x, m]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60);
@@ -90,13 +96,21 @@ export default function Assistant() {
       if (i >= words.length) {
         if (timer.current) clearInterval(timer.current);
         setRec(false);
-        submit(SAMPLE, true);
+        submitRef.current(SAMPLE, true);
       }
     }, 90);
   }
 
   const updateDraft = (id: string, patch: Partial<Extraction>) =>
-    setMsgs((x) => x.map((m) => (m.id === id && m.kind === 'draft' ? { ...m, ex: { ...m.ex, ...patch } } : m)));
+    setMsgs((x) =>
+      x.map((m) => {
+        if (m.id !== id || m.kind !== 'draft') return m;
+        const ex = { ...m.ex, ...patch };
+        // Name edited: drop the old match and re-match against existing contacts by full name.
+        if ('personName' in patch) ex.contactId = state.contacts.find((c) => c.name.toLowerCase() === (patch.personName ?? '').trim().toLowerCase())?.id;
+        return { ...m, ex };
+      }),
+    );
 
   const saveDraft = (m: Extract<Msg, { kind: 'draft' }>) => {
     let contactId = m.ex.contactId;

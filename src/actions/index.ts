@@ -7,7 +7,8 @@
  *
  * Later, the agent layer calls these same functions (with the user's approval).
  */
-import { Alert, Linking, Platform as RNPlatform, Share } from 'react-native';
+import { Linking, Platform as RNPlatform, Share } from 'react-native';
+import { notify } from '@/features/dialog';
 import { config } from '@/config';
 import type { GoenCard, Platform, Profile, TimeOptions } from '@/data/types';
 
@@ -92,7 +93,7 @@ export async function shareLink(url: string, title?: string): Promise<ActionResu
         return { ok: true };
       }
       await nav.clipboard?.writeText(url);
-      Alert.alert('Link copied', url);
+      notify('Link copied', url);
       return { ok: true };
     }
     await Share.share(RNPlatform.OS === 'ios' ? { url } : { message: url });
@@ -114,7 +115,7 @@ export function shareCard(card: GoenCard) {
  */
 export async function addToWallet(card: GoenCard, walletEndpoint?: string): Promise<ActionResult> {
   if (!walletEndpoint) {
-    Alert.alert(
+    notify(
       'Wallet pass coming soon',
       `Your ${card.name} card will be added to ${RNPlatform.OS === 'android' ? 'Google Wallet' : 'Apple Wallet'} with its QR code.${
         config.walletNfcEnabled ? '' : ' Tap-to-share (NFC) switches on once Apple approves it.'
@@ -130,19 +131,22 @@ export function sendTimeOptions(options: TimeOptions) {
   return shareLink(`https://${config.cardHost}/t/${options.publicToken}`, options.title);
 }
 
+/** Escape a vCard text value (RFC 6350 §3.4). */
+const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+
 /** vCard text for "Save to contacts" on the public card page. */
 export function vCard(profile: Profile, links: Platform[]) {
-  const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${profile.lastName};${profile.firstName};;;`, `FN:${profile.firstName} ${profile.lastName}`];
-  if (profile.headline) lines.push(`TITLE:${profile.headline}`);
+  const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${esc(profile.lastName)};${esc(profile.firstName)};;;`, `FN:${esc(`${profile.firstName} ${profile.lastName}`.trim())}`];
+  if (profile.headline) lines.push(`TITLE:${esc(profile.headline)}`);
   for (const l of profile.links) {
     if (!links.includes(l.platform) || l.hidden) continue;
-    if (l.platform === 'whatsapp' || l.platform === 'phone') lines.push(`TEL;TYPE=CELL:${l.value}`);
-    else if (l.platform === 'email') lines.push(`EMAIL:${l.value}`);
+    if (l.platform === 'whatsapp' || l.platform === 'phone') lines.push(`TEL;TYPE=CELL:${esc(l.value)}`);
+    else if (l.platform === 'email') lines.push(`EMAIL:${esc(l.value)}`);
     else {
       const url = profileUrl(l.platform, l.value);
       if (url) lines.push(`URL:${url}`);
     }
   }
   lines.push(`URL:${cardUrl(profile.handle)}`, 'END:VCARD');
-  return lines.join('\n');
+  return lines.join('\r\n');
 }
