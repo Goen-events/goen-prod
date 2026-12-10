@@ -1,12 +1,17 @@
-import { env } from './http.ts';
+// Embeddings with Supabase's built-in gte-small model (384 dims, runs inside the
+// Edge Runtime, no external API or key). Matches notes.embedding vector(384).
 
-/** Voyage embeddings (1024 dims, matches notes.embedding). Secret: EMBEDDINGS_API_KEY. */
-export async function embed(texts: string[], inputType: 'query' | 'document' = 'document'): Promise<number[][]> {
-  const r = await fetch('https://api.voyageai.com/v1/embeddings', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env('EMBEDDINGS_API_KEY')}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'voyage-3', input: texts, input_type: inputType }),
-  });
-  if (!r.ok) throw new Error(`Embeddings ${r.status}`);
-  return (await r.json()).data.map((d: { embedding: number[] }) => d.embedding);
+// The Edge Runtime provides this global; declared here so `deno check` passes locally.
+declare const Supabase: {
+  ai: { Session: new (model: string) => { run(input: string, opts: { mean_pool: boolean; normalize: boolean }): Promise<unknown> } };
+};
+
+type Session = InstanceType<typeof Supabase.ai.Session>;
+let session: Session | null = null;
+
+export async function embed(texts: string[]): Promise<number[][]> {
+  session ??= new Supabase.ai.Session('gte-small');
+  const out: number[][] = [];
+  for (const t of texts) out.push((await session.run(t, { mean_pool: true, normalize: true })) as number[]);
+  return out;
 }

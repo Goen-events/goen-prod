@@ -1,20 +1,21 @@
 -- goen v1 schema. Every user-owned table has owner_id + RLS (owner_id = auth.uid()).
 -- Private notes and reminders are never readable by anyone but their owner.
 
-create extension if not exists "pgcrypto";
-create extension if not exists "vector";
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists vector with schema extensions;
+set search_path = public, extensions;
 
-create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
+create or replace function public.touch_updated_at() returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end $$;
 
 -- Helper: adds owner RLS policies + updated_at trigger to a table.
-create or replace function public._own(tbl regclass) returns void language plpgsql as $$
+create or replace function public._own(tbl regclass) returns void language plpgsql set search_path = public as $$
 begin
   execute format('alter table %s enable row level security', tbl);
-  execute format('create policy "own select" on %s for select using (owner_id = auth.uid())', tbl);
-  execute format('create policy "own insert" on %s for insert with check (owner_id = auth.uid())', tbl);
-  execute format('create policy "own update" on %s for update using (owner_id = auth.uid()) with check (owner_id = auth.uid())', tbl);
-  execute format('create policy "own delete" on %s for delete using (owner_id = auth.uid())', tbl);
+  execute format('create policy "own select" on %s for select using (owner_id = (select auth.uid()))', tbl);
+  execute format('create policy "own insert" on %s for insert with check (owner_id = (select auth.uid()))', tbl);
+  execute format('create policy "own update" on %s for update using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()))', tbl);
+  execute format('create policy "own delete" on %s for delete using (owner_id = (select auth.uid()))', tbl);
   execute format('create trigger touch before update on %s for each row execute function public.touch_updated_at()', tbl);
 end $$;
 
@@ -144,7 +145,7 @@ create table public.notes (
   source text not null,                        -- voice|typed|scan|linkedin|…  (rule: every fact keeps its source)
   captured_at timestamptz not null default now(),
   event_id uuid references public.events on delete set null,
-  embedding vector(1024),
+  embedding vector(384),                       -- gte-small (Supabase built-in)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -189,7 +190,7 @@ create table public.time_options (
   slots jsonb not null,                        -- [{start, end, selected}]
   place text,
   note text,
-  public_token text not null unique default encode(gen_random_bytes(12), 'hex'),  -- URL-safe
+  public_token text not null unique default encode(extensions.gen_random_bytes(12), 'hex'),  -- URL-safe
   picked_index int,
   parties jsonb not null default '[]',
   created_at timestamptz not null default now(),
@@ -237,7 +238,7 @@ create table public.swap_backs (
   updated_at timestamptz not null default now()
 );
 alter table public.swap_backs enable row level security;
-create policy "owner reads swap backs" on public.swap_backs for select using (owner_id = auth.uid());
+create policy "owner reads swap backs" on public.swap_backs for select using (owner_id = (select auth.uid()));
 
 -- Captures (assistant history) -----------------------------------------------
 create table public.captures (
@@ -287,12 +288,12 @@ $$;
 grant execute on function public.public_card(text) to anon, authenticated;
 
 -- Similarity search over the caller's own notes (Ask about my network).
-create or replace function public.match_notes(query_embedding vector(1024), match_count int default 12)
+create or replace function public.match_notes(query_embedding vector(384), match_count int default 12)
 returns table (id uuid, contact_id uuid, text text, source text, captured_at timestamptz, similarity real)
-language sql stable security invoker as $$
+language sql stable security invoker set search_path = public, extensions as $$
   select n.id, n.contact_id, n.text, n.source, n.captured_at, (1 - (n.embedding <=> query_embedding))::real
   from public.notes n
-  where n.owner_id = auth.uid() and n.embedding is not null
+  where n.owner_id = (select auth.uid()) and n.embedding is not null
   order by n.embedding <=> query_embedding
   limit match_count;
 $$;
@@ -305,5 +306,19 @@ begin
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+revoke execute on function public.handle_new_user() from anon, authenticated, public;
+
+-- Accounts that existed before this schema get their empty profile + settings too.
+insert into public.profiles (owner_id) select id from auth.users on conflict do nothing;
+insert into public.settings (owner_id) select id from auth.users on conflict do nothing;
+
+-- Profile photos: public bucket, each user writes only inside their own folder (<uid>/...).
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true) on conflict (id) do nothing;
+create policy "avatars own insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars own update" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars own delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop function public._own(regclass);

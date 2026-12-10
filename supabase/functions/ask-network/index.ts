@@ -1,6 +1,7 @@
 // "Ask about my network": answers only from the caller's own notes (RLS + security invoker).
-// Secrets: ANTHROPIC_API_KEY, ANTHROPIC_MODEL, EMBEDDINGS_API_KEY (Voyage).
-import { claude } from '../_shared/claude.ts';
+// Search uses Supabase's built-in gte-small embeddings; the answer is written by Claude. Secret: ANTHROPIC_API_KEY.
+import { z } from 'npm:zod@^4';
+import { claudeJson } from '../_shared/claude.ts';
 import { embed } from '../_shared/embed.ts';
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { handler, json, requireUser } from '../_shared/http.ts';
@@ -18,16 +19,24 @@ handler(async (req) => {
   const { question } = await req.json();
   if (!question || typeof question !== 'string') return json({ error: 'Ask a question' }, 400);
   await backfill(sb);
-  const [q] = await embed([question], 'query');
+  const [q] = await embed([question]);
   const { data: hits, error } = await sb.rpc('match_notes', { query_embedding: JSON.stringify(q), match_count: 12 });
   if (error) return json({ error: error.message }, 400);
+  if (!hits?.length) return json({ answer: 'Nothing in your notes matches that yet. Try a company, a city or a skill.', people: [] });
   const ids = [...new Set((hits ?? []).map((h: any) => h.contact_id))];
   const { data: people } = await sb.from('contacts').select('id, display_name, headline, company').in('id', ids);
   const name = (id: string) => people?.find((p) => p.id === id)?.display_name ?? 'Someone';
-  const facts = (hits ?? []).map((h: any) => `- ${name(h.contact_id)}: ${h.text} (${h.source}, ${h.captured_at.slice(0, 10)})`).join('\n');
-  const answer = await claude(
-    'Answer the question using only these notes the user wrote about their own contacts. Name people, say why, and cite the note date. If the notes do not answer it, say so. Never suggest sending a message for them.',
-    `Notes:\n${facts || '(none)'}\n\nQuestion: ${question}`,
+  const facts = (hits ?? []).map((h: any) => `- ${h.contact_id} | ${name(h.contact_id)}: ${h.text} (${h.source}, ${h.captured_at.slice(0, 10)})`).join('\n');
+  const Answer = z.object({
+    answer: z.string().describe('2-4 sentences. Name people, say why each fits, and mention when the note was written'),
+    contactIds: z.array(z.string()).describe('ids of the people the answer names, best first'),
+  });
+  const out = await claudeJson(
+    'Answer the question using only these notes the user wrote about their own contacts. If the notes do not answer it, say so plainly and suggest what to search for instead. Never offer to message anyone for them.',
+    `Notes (contact id, name, note, source, date):\n${facts || '(none)'}\n\nQuestion: ${question}`,
+    Answer,
   );
-  return json({ answer, people: people ?? [] });
+  const answer = out.answer;
+  const ranked = out.contactIds.map((id) => people?.find((p) => p.id === id)).filter(Boolean);
+  return json({ answer, people: ranked });
 });

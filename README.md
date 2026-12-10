@@ -24,7 +24,7 @@ The app runs on mock data now (`src/data/seed.ts`, dates are relative to today).
 | `src/actions/` | The only place anything leaves the app: open WhatsApp/LinkedIn/Instagram/email, share link, add to Wallet, send time options. |
 | `src/config.ts` | Card host, free people limit, max 3 nudges a day, keep-warm weeks, feature flags, `walletNfcEnabled`. |
 | `src/theme/tokens.ts` | Colours, radius, shadows, Manrope weights. |
-| `supabase/migrations/` | Schema with RLS on every table. |
+| `supabase/migrations/` | Schema with RLS on every table. Applied to project `hhxczrayxmmjtjckmprc` (Sydney). |
 | `supabase/functions/` | Edge functions (Deno) for anything that holds a secret. |
 | `docs/v1-build-plan.md` | The plan. |
 
@@ -44,8 +44,8 @@ Public client keys go in `app.json` / `EXPO_PUBLIC_*`. Everything else is a Supa
 | --- | --- | --- |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase project settings → API (safe in the app) | app |
 | `SUPABASE_SERVICE_ROLE_KEY` | Same page. Never put this in the app. | swap-back, pick-time, morning-digest |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | console.anthropic.com (set the model to the current Sonnet model id) | extract-note, ask-network |
-| `EMBEDDINGS_API_KEY` | Voyage AI | ask-network |
+| `ANTHROPIC_API_KEY` | platform.claude.com → API keys (choose "Continue with an API key") | extract-note, ask-network |
+| `ANTHROPIC_MODEL` (optional) | Override the default Claude model while testing cost vs quality | extract-note, ask-network |
 | `GOOGLE_PLACES_KEY` | Google Cloud, Places API (New) | places |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client. `contacts.readonly` needs Google verification, so submit early. | Google sign-in, google-contacts-import |
 | LinkedIn client id/secret | LinkedIn developer app with "Sign In with LinkedIn using OpenID Connect" (name, email, photo only) | Supabase Auth provider |
@@ -58,6 +58,9 @@ Public client keys go in `app.json` / `EXPO_PUBLIC_*`. Everything else is a Supa
 | `CARD_HOST` | `goen.me` | publish-card, wallet-pass |
 
 ## Before launch
+
+- Supabase's built-in email sender only delivers to your own team. Before inviting testers, add a custom SMTP provider (Authentication → Emails → SMTP), e.g. Resend.
+- Note search uses Supabase's built-in `gte-small` model, so it needs no key.
 
 - `swap-back` and `pick-time` are public endpoints. They validate input, but need rate limiting (per IP and per card/token) before launch.
 - Edge functions typecheck with `deno check supabase/functions/*/index.ts` (run it from a folder without the app's `package.json`, or add a `deno.json`).

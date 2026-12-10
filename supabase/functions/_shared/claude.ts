@@ -1,19 +1,30 @@
+// Claude via the official Anthropic SDK. Secret: ANTHROPIC_API_KEY.
+// ANTHROPIC_MODEL can override the model (e.g. to compare cost/quality while testing).
+import Anthropic from 'npm:@anthropic-ai/sdk@^0';
+import { zodOutputFormat } from 'npm:@anthropic-ai/sdk@^0/helpers/zod';
+import type { z } from 'npm:zod@^4';
 import { env } from './http.ts';
 
-/** Minimal Claude Messages API call. Model comes from the ANTHROPIC_MODEL secret. */
-export async function claude(system: string, user: string, maxTokens = 800): Promise<string> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': env('ANTHROPIC_API_KEY'), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env('ANTHROPIC_MODEL'), max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
-  });
-  if (!res.ok) throw new Error(`Claude ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  return body.content?.find((b: { type: string }) => b.type === 'text')?.text ?? '';
-}
+let client: Anthropic | null = null;
+const anthropic = () => (client ??= new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') }));
+const model = () => Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
 
-export function parseJson<T>(text: string): T {
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error('No JSON in model reply');
-  return JSON.parse(m[0]) as T;
+/**
+ * One structured call: Claude's reply is validated against `schema`.
+ * Effort is low: these are short notes, and the reply should be fast.
+ * Server-side fallback re-runs a declined request on another model inside the same call.
+ */
+export async function claudeJson<T extends z.ZodType>(system: string, user: string, schema: T, maxTokens = 4000): Promise<z.infer<T>> {
+  const res = await anthropic().beta.messages.parse({
+    model: model(),
+    max_tokens: maxTokens,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system,
+    messages: [{ role: 'user', content: user }],
+    output_config: { effort: 'low', format: zodOutputFormat(schema) },
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude declined this request');
+  if (!res.parsed_output) throw new Error(`No structured output (stop_reason ${res.stop_reason})`);
+  return res.parsed_output;
 }
