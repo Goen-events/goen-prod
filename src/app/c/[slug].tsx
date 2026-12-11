@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Linking, Platform as RNPlatform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Platform as RNPlatform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Download } from 'lucide-react-native';
@@ -10,24 +10,55 @@ import { PlatformIcon, platformLabel } from '@/components/PlatformIcon';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card } from '@/components/ui';
 import { useGoen } from '@/data/store';
+import { callFunction, supabase } from '@/data/supabase';
+import type { Platform, Profile, ProfileLink } from '@/data/types';
+import { emptyProfile } from '@/data/db';
 import { colors, fonts, MAX_WIDTH, radius } from '@/theme/tokens';
 
 /**
  * 7 · What a non-user sees: public web page for goen.me/<slug>. Works without the app.
  * Shows only the card's selected links and public profile fields — never notes (rule 5).
- * Swap back: their details go only to the card owner, with consent. Phase 2: `swap-back` edge function.
+ * Live: loaded with rpc('public_card'), which returns only published cards and their chosen links.
+ * Swap back: their details go only to the card owner, with consent, through the `swap-back` function.
  */
+
+type PublicCard = {
+  slug: string;
+  name: string;
+  holder: { firstName: string; lastName: string; headline: string; bio: string; city: string; photo: string | null };
+  links: ProfileLink[];
+};
 export default function SharedCard() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const { state, actions } = useGoen();
-  const card = state.cards.find((c) => c.slug === slug && c.published);
-  const p = state.profile;
+  const demo = !!state.session.demo;
+  const local = demo ? state.cards.find((c) => c.slug === slug && c.published) : undefined;
+  const [remote, setRemote] = useState<PublicCard | null | undefined>(demo ? null : undefined);
   const [reach, setReach] = useState('');
   const [name, setName] = useState('');
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
-  if (!card) return <NotFound publicPage title="This card isn’t available" body="Ask them to share it again." />;
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (demo || !slug) return;
+    let alive = true;
+    supabase.rpc('public_card', { p_slug: String(slug).toLowerCase() }).then(({ data }) => alive && setRemote((data as PublicCard | null) ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [demo, slug]);
+
+  if (remote === undefined && !local)
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.red} />
+      </View>
+    );
+  if (!local && !remote) return <NotFound publicPage title="This card isn’t available" body="Ask them to share it again." />;
+  const p: Profile = local ? state.profile : { ...emptyProfile(), ...remote!.holder, useInitials: !remote!.holder.photo, links: remote!.links, handle: remote!.slug };
+  const card = local ?? { slug: remote!.slug, links: remote!.links.map((l) => l.platform) as Platform[] };
   const first = p.firstName || 'them';
   const links = p.links.filter((l) => card.links.includes(l.platform) && l.value && !l.hidden);
 
@@ -41,7 +72,27 @@ export default function SharedCard() {
     } else shareLink(`https://goen.me/${card.slug}.vcf`);
   };
 
-  const send = () => {
+  const send = async () => {
+    const r = reach.trim();
+    const isPhoneNo = /^\+?[\d\s()-]{8,}$/.test(r);
+    const isEmail = r.includes('@') && !r.startsWith('@');
+    if (!local) {
+      setFailed(null);
+      try {
+        await callFunction('swap-back', {
+          slug: card.slug,
+          name: name.trim() || r,
+          phone: isPhoneNo ? r : undefined,
+          email: isEmail ? r : undefined,
+          links: !isPhoneNo && !isEmail ? [{ platform: 'instagram', value: r }] : [],
+          consent,
+        });
+        setSent(true);
+      } catch (e) {
+        setFailed((e as Error).message);
+      }
+      return;
+    }
     const isPhone = /^\+?[\d\s()-]{8,}$/.test(reach.trim());
     const contactId = actions.addContact({
       name: name.trim() || reach.trim(),
@@ -131,6 +182,11 @@ export default function SharedCard() {
                   </Txt>
                 </Pressable>
                 <Button label="Send my details" kind="dark" disabled={!reach.trim() || !consent} onPress={send} />
+                {failed ? (
+                  <Txt variant="small" weight={700} color={colors.red}>
+                    {failed}
+                  </Txt>
+                ) : null}
                 <Txt variant="tiny">Only {first} sees this. goen keeps it for them and deletes it if you ask.</Txt>
               </>
             )}

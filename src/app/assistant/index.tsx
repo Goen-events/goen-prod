@@ -7,10 +7,10 @@ import { Txt } from '@/components/Txt';
 import { Avatar, Chip, IconButton } from '@/components/ui';
 import { config } from '@/config';
 import { askNetwork, firstName, summaryLine } from '@/data/selectors';
-import { useGoen } from '@/data/store';
+import { isLive, useGoen } from '@/data/store';
 import { at, dayNum, monthShort, weekday } from '@/data/time';
 import type { Contact } from '@/data/types';
-import { extractNote, type Extraction } from '@/features/assistant/extract';
+import { askNetworkRemote, extractNote, type Extraction } from '@/features/assistant/extract';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 type Msg =
@@ -66,7 +66,21 @@ export default function Assistant() {
     if (!t) return;
     setText('');
     push({ id: `u${Date.now()}`, kind: 'user', text: t, voice });
+    const live = isLive(state);
+    const thinkingId = `t${Date.now()}`;
+    if (live) push({ id: thinkingId, kind: 'info', text: 'Thinking…' });
+    const done = () => setMsgs((x) => x.filter((m) => m.id !== thinkingId));
     if (isQuestion(t) && config.flags.askYourNetwork) {
+      if (live) {
+        try {
+          const r = await askNetworkRemote(t);
+          done();
+          push({ id: `a${Date.now()}`, kind: 'answer', text: r.answer, people: r.contactIds.map((id) => state.contacts.find((c) => c.id === id)).filter((c): c is Contact => !!c) });
+          return;
+        } catch {
+          done(); // fall through to the on-device keyword search
+        }
+      }
       const people = askNetwork(state, t);
       push({
         id: `a${Date.now()}`,
@@ -76,7 +90,8 @@ export default function Assistant() {
       });
       return;
     }
-    const ex = await extractNote(t, state.contacts);
+    const ex = await extractNote(t, state.contacts, live);
+    done();
     push({ id: `d${Date.now()}`, kind: 'draft', ex, source: voice ? 'voice' : 'typed', quote: t });
   };
 

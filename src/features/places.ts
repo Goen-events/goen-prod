@@ -1,3 +1,5 @@
+import { callFunction, supabase } from '@/data/supabase';
+
 /**
  * City typeahead. Phase 2 calls the `places` edge function, which proxies Google Places
  * Autocomplete (types=(cities)) so the API key stays server-side. Phase 1 uses a small
@@ -26,16 +28,18 @@ const CITIES: Place[] = [
   { id: 'sf-us', name: 'San Francisco', region: 'California, United States' },
 ];
 
-export async function searchCities(q: string, endpoint?: string): Promise<Place[]> {
+/** Google Places through the `places` function when signed in; the short local list otherwise. */
+export async function searchCities(q: string): Promise<Place[]> {
   const query = q.trim().toLowerCase();
   if (query.length < 2) return [];
-  if (endpoint) {
-    try {
-      const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}`);
-      if (res.ok) return (await res.json()) as Place[];
-    } catch {
-      /* fall back to local list */
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      const res = await callFunction<{ places: Place[] }>(`places?q=${encodeURIComponent(q.trim())}`, undefined, 'GET');
+      if (res.places?.length) return res.places.slice(0, 5);
     }
+  } catch {
+    /* fall back to the local list */
   }
   return CITIES.filter((c) => c.name.toLowerCase().startsWith(query)).slice(0, 4);
 }

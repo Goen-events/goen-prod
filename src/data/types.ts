@@ -1,6 +1,6 @@
 /**
- * Domain types. These mirror supabase/migrations/0001_init.sql one-to-one so the
- * Phase 1 mock store can be swapped for Supabase without touching screens.
+ * Domain types used by every screen. src/data/db.ts maps them to and from the
+ * Supabase tables (supabase/migrations), so screens never see column names.
  *
  * Rule 3: context (Note) and Reminder are separate types and stored separately.
  * Rule 7: every fact keeps its source and date.
@@ -219,4 +219,9 @@ export interface Session {
   signedIn: boolean;
   onboarded: boolean;
   method?: 'email' | 'phone' | 'google' | 'linkedin' | 'apple';
+  /** Supabase user id when signed in for real. */
+  userId?: string;
+  email?: string;
+  /** Sample-data mode: nothing is saved. */
+  demo?: boolean;
 }

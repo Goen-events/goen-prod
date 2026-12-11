@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Screen } from '@/components/Screen';
@@ -6,15 +6,28 @@ import { Logo } from '@/components/Logo';
 import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
 import { images } from '@/data/seed';
+import { useGoen } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
 export default function Welcome() {
+  const { actions } = useGoen();
   return (
     <Screen
       footer={
         <>
           <Button label="Create an account" onPress={() => router.push('/sign-up')} />
           <Button label="I already have an account" kind="secondary" onPress={() => router.push('/log-in')} />
+          <Pressable
+            onPress={() => {
+              actions.startDemo();
+              router.replace('/today');
+            }}
+            style={{ alignItems: 'center', paddingTop: 4 }}
+          >
+            <Txt variant="small" weight={700} color={colors.muted}>
+              Look around with sample data first
+            </Txt>
+          </Pressable>
         </>
       }
     >

@@ -4,31 +4,26 @@ import { Apple, Mail, Smartphone, type LucideProps } from 'lucide-react-native';
 import { GoogleGlyph, LinkedInGlyph } from './PlatformIcon';
 import { Txt } from './Txt';
 import { Button } from './ui';
-import { useGoen } from '@/data/store';
+import { logInWithProvider } from '@/features/auth';
+import { notify } from '@/features/dialog';
 import { colors } from '@/theme/tokens';
 
 /**
- * Sign up methods (Figma 355:1948). Social sign-in goes through Supabase Auth in Phase 2.
+ * Sign up methods (Figma 355:1948). Email + password works now. Google, LinkedIn and Apple go
+ * through Supabase Auth once each provider is switched on in the Supabase dashboard.
  * LinkedIn uses "Sign in with LinkedIn (OpenID Connect)": it gives name, email and photo,
- * which prefill About you. It does not give connections.
+ * which prefill About you. It does not give connections. Phone needs Twilio (coming soon).
  */
 export function AuthMethods({ mode }: { mode: 'signup' | 'login' }) {
-  const { actions } = useGoen();
   const verb = mode === 'signup' ? 'Sign up' : 'Log in';
-  const social = (method: 'google' | 'linkedin' | 'apple') => {
-    actions.signIn(method);
-    if (mode === 'login') {
-      actions.finishOnboarding();
-      router.replace('/today');
-    } else {
-      if (method === 'linkedin') actions.updateProfile({ firstName: 'Mia', lastName: 'Casey', email: 'mia@goen.me' });
-      router.replace({ pathname: '/verified', params: { via: method } });
-    }
+  const social = async (method: 'google' | 'linkedin' | 'apple') => {
+    const r = await logInWithProvider(method);
+    if (!r.ok) notify(`${verb} with ${method === 'linkedin' ? 'LinkedIn' : method === 'google' ? 'Google' : 'Apple'}`, r.error);
   };
   return (
     <View style={{ gap: 12 }}>
       <Button label={`${verb} with email`} icon={Mail} onPress={() => router.push({ pathname: '/email', params: { mode } })} />
-      <Button label={`${verb} with phone`} icon={Smartphone} kind="secondary" onPress={() => router.push({ pathname: '/phone', params: { mode } })} />
+      <Button label={`${verb} with phone`} icon={Smartphone} kind="secondary" onPress={() => notify('Phone sign-in is coming soon', 'Use email for now. Your number can go on your card as a WhatsApp link.')} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.tanSoft }} />
         <Txt variant="tiny">or continue with</Txt>

@@ -5,6 +5,7 @@
  * Claude, JSON out). Phase 1 and offline: a local rule-based splitter with the same output.
  * Either way nothing is saved until the user taps Save.
  */
+import { callFunction } from '@/data/supabase';
 import type { Contact } from '@/data/types';
 import { escapeRegExp } from '@/data/selectors';
 import { at } from '@/data/time';
@@ -81,18 +82,31 @@ function capitalise(s: string) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-/** Phase 2 entry point. Falls back to the local splitter when no endpoint is configured. */
-export async function extractNote(text: string, contacts: Contact[], endpoint?: string, token?: string): Promise<Extraction> {
-  if (!endpoint) return localExtract(text, contacts);
+type Remote = { personName: string | null; contactId: string | null; context: string | null; reminder: { text: string; why: string; dueAt: string } | null };
+
+/**
+ * Signed in: Claude splits the note (`extract-note` function, reads only this user's contacts).
+ * Demo, offline or on error: the local splitter above. Nothing is saved until the user taps Save.
+ */
+export async function extractNote(text: string, contacts: Contact[], live: boolean): Promise<Extraction & { by: 'claude' | 'local' }> {
+  if (!live) return { ...localExtract(text, contacts), by: 'local' };
   try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ text, people: contacts.map((c) => ({ id: c.id, name: c.name })) }),
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    return (await res.json()) as Extraction;
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Sydney';
+    const r = await callFunction<Remote>('extract-note', { text, timezone });
+    return {
+      personName: r.personName ?? undefined,
+      contactId: r.contactId && contacts.some((c) => c.id === r.contactId) ? r.contactId : undefined,
+      context: r.context ?? undefined,
+      reminder: r.reminder ?? undefined,
+      by: 'claude',
+    };
   } catch {
-    return localExtract(text, contacts);
+    return { ...localExtract(text, contacts), by: 'local' };
   }
+}
+
+/** "Ask about my network": Claude answers from this user's own notes (`ask-network` function). */
+export async function askNetworkRemote(question: string): Promise<{ answer: string; contactIds: string[] }> {
+  const r = await callFunction<{ answer: string; people: { id: string }[] }>('ask-network', { question });
+  return { answer: r.answer, contactIds: r.people.map((p) => p.id) };
 }

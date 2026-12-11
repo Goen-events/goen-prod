@@ -21,11 +21,16 @@ export default function NameCard() {
   const holder = `${state.profile.firstName} ${state.profile.lastName}`.trim();
   const links = state.profile.links.filter((l) => l.value).map((l) => l.platform).slice(0, 3) as Platform[];
 
-  const publish = () => {
-    const existing = state.cards.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
+  const [busy, setBusy] = useState(false);
+  const publish = async () => {
+    setBusy(true);
+    // The first card's link is goen.me/<handle>; the handle was reserved on About you.
+    const handle = await actions.ensureHandle().catch(() => state.profile.handle);
+    setBusy(false);
+    const existing = state.cards.find((c) => c.name.toLowerCase() === name.trim().toLowerCase()) ?? state.cards.find((c) => c.slug === handle);
     const id = existing
-      ? (actions.updateCard(existing.id, { links, slug: state.profile.handle }), existing.id)
-      : actions.addCard({ name: name.trim(), links, tone: 'deep', slug: state.profile.handle });
+      ? (actions.updateCard(existing.id, { name: name.trim(), links, slug: handle, published: true }), existing.id)
+      : actions.addCard({ name: name.trim(), links, tone: 'deep', slug: handle, published: true });
     actions.moveCardToFront(id);
     router.push({ pathname: '/publishing', params: { card: id } });
   };
@@ -33,7 +38,7 @@ export default function NameCard() {
   return (
     <Screen
       header={<OnbHeader title="Your first card" {...ONB.card} onRight={() => saveAndExit(actions.finishOnboarding)} />}
-      footer={<Button label="Publish card" disabled={!name.trim()} onPress={publish} />}
+      footer={<Button label={busy ? 'Reserving your link…' : 'Publish card'} disabled={!name.trim() || busy} onPress={publish} />}
     >
       <StepIntro title="Name this card." body="Pick something you'll recognise in a hurry. You can make more cards later." />
       <Field label="Card name" value={name} onChangeText={setName} focused />

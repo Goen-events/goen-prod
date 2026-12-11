@@ -4,20 +4,31 @@ import { Camera, ImageIcon } from 'lucide-react-native';
 import { OnbHeader, StepIntro } from '@/components/OnbHeader';
 import { Screen } from '@/components/Screen';
 import { Avatar, Button } from '@/components/ui';
-import { images } from '@/data/seed';
+import { useState } from 'react';
 import { useGoen } from '@/data/store';
+import { notify } from '@/features/dialog';
+import { choosePhoto } from '@/features/profile/photo';
 import { ONB, saveAndExit } from '@/features/onboarding/flow';
 import { colors } from '@/theme/tokens';
 
-/**
- * Onboarding 4 · Profile photo. Phase 2 wires expo-image-picker (library + camera)
- * and uploads to Supabase Storage. Phase 1 uses the design photo.
- */
+/** Onboarding 4 · Profile photo: library or camera, uploaded to Supabase Storage. */
 export default function ProfilePhoto() {
   const { state, actions } = useGoen();
   const p = state.profile;
   const name = `${p.firstName} ${p.lastName}`.trim() || 'You';
   const hasPhoto = !!p.photo && !p.useInitials;
+  const [busy, setBusy] = useState(false);
+  const pick = async (source: 'library' | 'camera') => {
+    setBusy(true);
+    try {
+      const url = await choosePhoto(state.session.demo ? undefined : state.session.userId, source);
+      if (url) actions.updateProfile({ photo: url, useInitials: false });
+    } catch (e) {
+      notify('Couldn’t upload that photo', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Screen
       header={<OnbHeader title="Profile photo" {...ONB.photo} onRight={() => saveAndExit(actions.finishOnboarding)} />}
@@ -46,8 +57,8 @@ export default function ProfilePhoto() {
         body="Pick a clear photo with your face centred. People spot you faster at events."
       />
       <View style={{ gap: 12 }}>
-        <Button label={hasPhoto ? 'Choose another photo' : 'Choose a photo'} kind="secondary" icon={ImageIcon} onPress={() => actions.updateProfile({ photo: images.mia, useInitials: false })} />
-        <Button label="Take a new photo" kind="secondary" icon={Camera} onPress={() => actions.updateProfile({ photo: images.mia, useInitials: false })} />
+        <Button label={busy ? 'Uploading…' : hasPhoto ? 'Choose another photo' : 'Choose a photo'} kind="secondary" icon={ImageIcon} disabled={busy} onPress={() => pick('library')} />
+        <Button label="Take a new photo" kind="secondary" icon={Camera} disabled={busy} onPress={() => pick('camera')} />
       </View>
     </Screen>
   );

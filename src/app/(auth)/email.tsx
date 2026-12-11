@@ -21,11 +21,11 @@ export default function EmailEntry() {
   return (
     <Screen
       header={<AuthHeader title={mode === 'login' ? 'Log in' : 'Sign up'} />}
-      footer={<Button label="Send code" disabled={!ok} onPress={() => router.push({ pathname: '/verify', params: { via: 'email', to: email.trim(), mode } })} />}
+      footer={<Button label="Continue" disabled={!ok} onPress={() => router.push({ pathname: mode === 'login' ? '/log-in-password' : '/password', params: { email: email.trim() } })} />}
     >
       <View style={{ gap: 8, marginTop: 28, marginBottom: 24 }}>
         <Txt variant="title">What’s your email?</Txt>
-        <Txt color={colors.muted}>We’ll send a 6-digit code to confirm it’s you.</Txt>
+        <Txt color={colors.muted}>{mode === 'login' ? 'The one you signed up with.' : 'You’ll use it with a password to log in.'}</Txt>
       </View>
       <Field
         label="Email"

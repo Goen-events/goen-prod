@@ -12,7 +12,7 @@ import { ONB, saveAndExit } from '@/features/onboarding/flow';
 import { searchCities, type Place } from '@/features/places';
 import { colors } from '@/theme/tokens';
 
-/** Onboarding 2 · About you. City is a typeahead (Places API via edge function in Phase 2). */
+/** Onboarding 2 · About you. City is a typeahead (Google Places through the `places` function). */
 export default function AboutYou() {
   const { state, actions } = useGoen();
   const [first, setFirst] = useState(state.profile.firstName);
@@ -38,7 +38,7 @@ export default function AboutYou() {
   return (
     <Screen
       header={<OnbHeader title="About you" {...ONB.name} onRight={() => { save(); saveAndExit(actions.finishOnboarding); }} />}
-      footer={<Button label="Continue" disabled={!ok} onPress={() => { save(); router.push('/story'); }} />}
+      footer={<Button label="Continue" disabled={!ok} onPress={() => { save(); actions.ensureHandle().catch(() => {}); router.push('/story'); }} />}
     >
       <StepIntro title="What should we call you?" body="This is what people see when you share a card." />
       <View style={{ gap: 18 }}>

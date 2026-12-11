@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Circle, Eye, EyeOff } from 'lucide-react-native';
 import { AuthHeader } from '@/components/AuthHeader';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
+import { signUpWithEmail } from '@/features/auth';
 import { passwordRules } from '@/features/profile/validate';
 import { colors } from '@/theme/tokens';
 
-/** Create password (Figma 355:1899). Email path only. Live rule checklist. */
+/** Create password (Figma 355:1899). Creates the account; live rule checklist. */
 export default function CreatePassword() {
+  const { email = '' } = useLocalSearchParams<{ email?: string }>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
@@ -20,11 +24,21 @@ export default function CreatePassword() {
   const mismatch = confirm.length > 0 && confirm !== pw;
   const Eyecon = show ? EyeOff : Eye;
 
+  const create = async () => {
+    setBusy(true);
+    setFailed(null);
+    const r = await signUpWithEmail(email, pw);
+    setBusy(false);
+    if (!r.ok) return setFailed(r.error);
+    if (r.needsConfirm) router.replace({ pathname: '/verify', params: { via: 'email', to: email } });
+    else router.replace({ pathname: '/verified', params: { via: 'email' } });
+  };
+
   return (
-    <Screen header={<AuthHeader title="Create password" />} footer={<Button label="Continue" disabled={!allOk || confirm !== pw} onPress={() => router.replace('/name')} />}>
+    <Screen header={<AuthHeader title="Create password" />} footer={<Button label={busy ? 'Creating your account…' : 'Create account'} disabled={!allOk || confirm !== pw || busy || !email} onPress={create} />}>
       <View style={{ gap: 8, marginTop: 28, marginBottom: 24 }}>
         <Txt variant="title">Create a password</Txt>
-        <Txt color={colors.muted}>You’ll use it with your email to log in.</Txt>
+        <Txt color={colors.muted}>For {email || 'your email'}. You’ll use it to log in.</Txt>
       </View>
       <View style={{ gap: 18 }}>
         <Field
@@ -52,6 +66,11 @@ export default function CreatePassword() {
           ))}
         </View>
         <Field label="Confirm password" value={confirm} onChangeText={setConfirm} secureTextEntry={!show} autoComplete="new-password" error={mismatch ? 'Passwords don’t match yet.' : null} />
+        {failed ? (
+          <Txt variant="small" weight={700} color={colors.red}>
+            {failed}
+          </Txt>
+        ) : null}
       </View>
     </Screen>
   );

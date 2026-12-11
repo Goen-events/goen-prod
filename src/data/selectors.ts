@@ -89,9 +89,8 @@ export function weekProgress(s: State) {
   const followed = new Set(
     s.interactions.filter((i) => i.kind !== 'met' && new Date(i.at) >= weekStart).map((i) => i.contactId),
   );
-  const total = Math.max(metThisWeek.size + followed.size, 7);
-  const done = Math.min(total, followed.size + 4); // seed: 4 already followed up this week
-  return { done, total };
+  const total = new Set([...metThisWeek, ...followed]).size;
+  return { done: followed.size, total };
 }
 
 /* ---------------- Events ---------------- */

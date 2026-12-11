@@ -6,10 +6,10 @@ import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
 import { colors, redShadow } from '@/theme/tokens';
 
-/** Verified (Figma 355:2146). Email path continues to Create password; others go to onboarding. */
+/** Verified (Figma 355:2146). Continues to onboarding. */
 export default function Verified() {
   const { via = 'email' } = useLocalSearchParams<{ via?: string }>();
-  const next = () => (via === 'email' ? router.replace('/password') : router.replace('/name'));
+  const next = () => router.replace('/name');
   const copy =
     via === 'linkedin'
       ? 'We brought in your name and photo from LinkedIn. Check them on the next screen.'

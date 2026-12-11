@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { at } from '@/data/time';
 
 export type Block = { start: string; end: string; title: string };
@@ -38,6 +39,7 @@ export function threeFreeSlots(lengthMins = 60): { start: string; end: string }[
   return slots;
 }
 
+/** Unguessable link code for the public pick-a-time page. */
 export function randomToken() {
-  return Math.random().toString(36).slice(2, 10);
+  return Crypto.randomUUID().replace(/-/g, '').slice(0, 24);
 }

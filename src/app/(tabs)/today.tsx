@@ -53,14 +53,14 @@ export default function Today() {
             This week
           </Txt>
           <Txt variant="title" color={colors.white}>
-            {wk.done} of {wk.total}
+            {wk.total ? `${wk.done} of ${wk.total}` : 'Fresh start'}
           </Txt>
           <Txt variant="small" color="rgba(255,255,255,0.8)">
-            people followed up
+            {wk.total ? 'people followed up' : 'Save someone you meet and it counts here'}
           </Txt>
         </View>
         <View style={{ width: 90, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
-          {Array.from({ length: wk.total }).map((_, i) => (
+          {Array.from({ length: Math.min(wk.total, 12) }).map((_, i) => (
             <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < wk.done ? colors.white : 'transparent', borderWidth: 1.5, borderColor: colors.white }} />
           ))}
         </View>
