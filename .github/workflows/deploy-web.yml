@@ -1,0 +1,35 @@
+# Builds the web app and deploys it to Vercel on every push to the default branch.
+# Vercel's free plan can't build private org repos itself, so GitHub builds and uploads.
+# Needs one repository secret: VERCEL_TOKEN (vercel.com → Account Settings → Tokens).
+name: Deploy web
+
+on:
+  push:
+    branches: [claude/sweet-fermat-84rf2q]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_DadypVdlB93A8ikPTrcgOWoa
+      VERCEL_PROJECT_ID: prj_pvFdwyYvHoR2xbXB08Ohcl47CYLf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo export --platform web
+      # Serve every route from index.html: the app handles its own routes.
+      - run: echo '{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}' > dist/vercel.json
+      - name: Deploy to Vercel
+        run: npx --yes vercel@66.5.0 deploy dist --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

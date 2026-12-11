@@ -4,10 +4,12 @@
  */
 export const config = {
   /**
-   * Public base for card and pick-a-time links. Until goen.me is set up this is the
-   * web app's own address, so shared links open the live card page.
+   * Public base for card and pick-a-time links. On web it is the address the app is served
+   * from (so links work on Vercel today); set EXPO_PUBLIC_CARD_HOST=goen.me once the domain is live.
    */
-  cardHost: (process.env.EXPO_PUBLIC_CARD_HOST as string | undefined) ?? 'goen-prod.vercel.app',
+  cardHost:
+    (process.env.EXPO_PUBLIC_CARD_HOST as string | undefined) ??
+    (typeof window !== 'undefined' && window.location?.host ? window.location.host : 'goen.me'),
   /** Supabase project (Sydney). The publishable key is meant to ship in the app; RLS protects the data. */
   supabaseUrl: (process.env.EXPO_PUBLIC_SUPABASE_URL as string | undefined) ?? 'https://hhxczrayxmmjtjckmprc.supabase.co',
   supabaseKey: (process.env.EXPO_PUBLIC_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_B_aITmsFADID0YpZiRe9nQ_kddWUvjV',
