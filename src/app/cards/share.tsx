@@ -27,8 +27,8 @@ export default function ShareCard() {
   const holder = `${state.profile.firstName} ${state.profile.lastName}`.trim();
 
   const wallet = async () => {
-    await addToWallet(card);
-    actions.updateCard(card.id, { inWallet: true });
+    const r = await addToWallet(card);
+    if (r.ok) actions.updateCard(card.id, { inWallet: true });
   };
 
   return (

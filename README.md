@@ -66,6 +66,14 @@ Public client keys go in `app.json` / `EXPO_PUBLIC_*`. Everything else is a Supa
 - Security test (2026-12-12): row security blocks every cross-account read or write tried; child rows (card links, notes, reminders…) can only point at the user's own cards and contacts; app page names can't be taken as card links. Turn on leaked-password protection in Supabase Auth.
 - Edge functions typecheck with `deno check supabase/functions/*/index.ts` (run it from a folder without the app's `package.json`, or add a `deno.json`).
 
+## Apple Wallet
+
+`wallet-pass` builds and signs a pass for any published card (QR → the card's public page).
+It needs these Supabase secrets from the Apple Developer account:
+`APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_P12_BASE64` (the Pass Type ID certificate
+exported from Keychain as .p12, then base64), `APPLE_PASS_P12_PASSWORD`. Until they're set,
+the app explains that Wallet is still being set up.
+
 ## Platform limits
 
 - LinkedIn sign-in gives only your own name, email and photo. Your connections come from LinkedIn's data export (`Connections.csv`), imported as suggestions to review.

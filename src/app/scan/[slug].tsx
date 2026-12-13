@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -10,8 +10,9 @@ import { Logo } from '@/components/Logo';
 import { PlatformIcon, platformLabel } from '@/components/PlatformIcon';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card, IconButton, IconTile } from '@/components/ui';
-import { findCard } from '@/data/directory';
+import { usePublicCard } from '@/data/directory';
 import { useGoen } from '@/data/store';
+import { useSaveCard } from '@/features/scan/useSaveCard';
 import { colors, MAX_WIDTH } from '@/theme/tokens';
 
 const mask = (v: string) => v.replace(/(\+\d+\s\d{3})\s?\d{3}\s?(\d{3})$/, '$1 ••• $2');
@@ -23,31 +24,18 @@ const mask = (v: string) => v.replace(/(\+\d+\s\d{3})\s?\d{3}\s?(\d{3})$/, '$1 �
 export default function ScanProfile() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
-  const { state, actions } = useGoen();
-  const card = findCard(slug);
+  const { state } = useGoen();
+  const card = usePublicCard(slug, !!state.session.demo);
+  const saveCard = useSaveCard();
   const [done, setDone] = useState<string[]>([]);
+  if (card === undefined)
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.red} />
+      </View>
+    );
   if (!card) return <NotFound title="Card not found" />;
-
-  const save = (withNote: boolean) => {
-    const existing = state.contacts.find((c) => c.goenUserId === card.goenUserId);
-    const id =
-      existing?.id ??
-      actions.addContact({
-        name: card.name,
-        headline: card.headline.split(' @ ')[0],
-        company: card.headline.split(' @ ')[1],
-        phone: card.links.find((l) => l.platform === 'whatsapp')?.value,
-        photo: card.photo,
-        source: 'scan',
-        goenUserId: card.goenUserId,
-        metOn: new Date().toISOString(),
-        preferred: 'instagram',
-      });
-    if (!existing) card.links.filter((l) => l.platform !== 'whatsapp').forEach((l) => actions.addIdentity({ contactId: id, platform: l.platform, handle: l.value, status: 'linked', source: 'scan' }));
-    actions.logInteraction({ contactId: id, kind: 'met' });
-    if (withNote) router.replace({ pathname: '/checkin/note', params: { contact: id, kind: 'context' } });
-    else router.replace(`/person/${id}`);
-  };
+  const save = (withNote: boolean) => saveCard(card, withNote ? 'note' : 'person');
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center' }}>
@@ -66,17 +54,19 @@ export default function ScanProfile() {
         <View style={{ paddingHorizontal: 24, marginTop: -40, gap: 16 }}>
           <View style={{ gap: 4 }}>
             <Txt variant="title">{card.name}</Txt>
-            <Txt variant="eyebrow">{card.headline}</Txt>
+            {card.headline ? <Txt variant="eyebrow">{card.headline}</Txt> : null}
           </View>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
-            <Txt variant="bodyStrong" style={{ flex: 1 }}>
-              Mutuals
-            </Txt>
-            <Txt variant="bodyStrong" color={colors.red}>
-              {card.mutuals}
-            </Txt>
-            <ChevronRight size={16} color={colors.red} />
-          </Card>
+          {card.mutuals ? (
+            <Card style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
+              <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                Mutuals
+              </Txt>
+              <Txt variant="bodyStrong" color={colors.red}>
+                {card.mutuals}
+              </Txt>
+              <ChevronRight size={16} color={colors.red} />
+            </Card>
+          ) : null}
           <View style={{ gap: 10 }}>
             {card.links
               .filter((l) => l.platform !== 'email')

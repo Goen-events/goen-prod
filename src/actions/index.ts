@@ -108,22 +108,37 @@ export function shareCard(card: GoenCard) {
 }
 
 /**
- * Add a card to Apple Wallet / Google Wallet.
- * Phase 2: calls the `wallet-pass` edge function which returns a signed .pkpass (iOS)
- * or a "Save to Google Wallet" JWT link (Android). NFC is off until Apple approves
- * the NFC pass certificate (config.walletNfcEnabled).
+ * Add a card to Apple Wallet. The `wallet-pass` function returns a signed .pkpass whose QR
+ * opens the card's public page; Safari on iPhone (and Mac) then offers "Add to Apple Wallet".
+ * NFC is off until Apple approves the NFC pass certificate (config.walletNfcEnabled).
  */
-export async function addToWallet(card: GoenCard, walletEndpoint?: string): Promise<ActionResult> {
-  if (!walletEndpoint) {
-    notify(
-      'Wallet pass coming soon',
-      `Your ${card.name} card will be added to ${RNPlatform.OS === 'android' ? 'Google Wallet' : 'Apple Wallet'} with its QR code.${
-        config.walletNfcEnabled ? '' : ' Tap-to-share (NFC) switches on once Apple approves it.'
-      }`,
-    );
-    return { ok: false, reason: 'not_configured' };
+export async function addToWallet(card: GoenCard): Promise<ActionResult> {
+  if (!card.published) {
+    notify('Publish this card first', 'Wallet passes point to your public card, so it needs to be live.');
+    return { ok: false, reason: 'unpublished' };
   }
-  return open(`${walletEndpoint}?card=${encodeURIComponent(card.id)}`);
+  if (RNPlatform.OS === 'android' || (typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent))) {
+    notify('Apple Wallet is for iPhone', 'Google Wallet is coming. For now, share your card link or show the QR code.');
+    return { ok: false, reason: 'android' };
+  }
+  const endpoint = `${config.supabaseUrl}/functions/v1/wallet-pass?slug=${encodeURIComponent(card.slug)}`;
+  try {
+    const res = await fetch(`${endpoint}&check=1`, { headers: { apikey: config.supabaseKey } });
+    const { ready } = (await res.json()) as { ready?: boolean };
+    if (!ready) {
+      notify('Apple Wallet is almost ready', 'goen’s Apple Wallet certificate is still being set up. Your QR code works in the meantime: anyone can scan it with their camera.');
+      return { ok: false, reason: 'not_configured' };
+    }
+  } catch {
+    notify('Couldn’t reach Apple Wallet', 'Check your connection and try again.');
+    return { ok: false, reason: 'offline' };
+  }
+  // Opening the pass URL makes Safari show the "Add to Apple Wallet" sheet.
+  if (RNPlatform.OS === 'web' && typeof window !== 'undefined') {
+    window.location.href = endpoint;
+    return { ok: true };
+  }
+  return open(endpoint);
 }
 
 /** Make a pick-a-time link and open the share sheet. Nothing is booked or sent by goen. */
