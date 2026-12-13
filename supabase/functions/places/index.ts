@@ -1,10 +1,11 @@
 // City typeahead proxy: keeps the Google Places key server-side. Secret: GOOGLE_PLACES_KEY.
-import { env, handler, json, requireUser } from '../_shared/http.ts';
+import { env, handler, json, limitUsage, requireUser } from '../_shared/http.ts';
 
 handler(async (req) => {
-  await requireUser(req);
-  const q = new URL(req.url).searchParams.get('q') ?? '';
+  const { user } = await requireUser(req);
+  const q = (new URL(req.url).searchParams.get('q') ?? '').slice(0, 80);
   if (q.length < 2) return json({ places: [] });
+  await limitUsage(user.id, 'places', 1000);
   const r = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
     method: 'POST',
     headers: { 'X-Goog-Api-Key': env('GOOGLE_PLACES_KEY'), 'content-type': 'application/json' },

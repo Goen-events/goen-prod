@@ -17,7 +17,7 @@ import { colors } from '@/theme/tokens';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Pages anyone can open without an account. */
-const PUBLIC = new Set(['', 'welcome', '(auth)', 'c', 't']);
+const PUBLIC = new Set(['', 'welcome', '(auth)', 'c', 't', '[slug]']);
 
 /** Signed-out visitors only reach welcome, sign-up/log-in and the public card / pick-a-time pages. */
 function AuthGate({ children }: { children: ReactNode }) {

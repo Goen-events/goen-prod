@@ -7,6 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as Crypto from 'expo-crypto';
+import { router } from 'expo-router';
 import * as db from './db';
 import * as seed from './seed';
 import { supabase } from './supabase';
@@ -328,6 +329,8 @@ export function GoenProvider({ children, initial }: { children: ReactNode; initi
         // Never await Supabase calls inside this callback (supabase-js can deadlock); run after it.
         setTimeout(() => load(u.id, u.email ?? undefined), 0);
       }
+      // The reset-password email link signs the user in; send them to choose a new password.
+      if (event === 'PASSWORD_RECOVERY') setTimeout(() => router.replace('/new-password'), 0);
       if (event === 'SIGNED_OUT' && !get().session.demo) set(() => ({ ...signedOutState, ready: true }));
     });
     return () => {

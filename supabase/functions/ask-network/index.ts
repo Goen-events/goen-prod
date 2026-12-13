@@ -4,7 +4,7 @@ import { z } from 'npm:zod@^4';
 import { claudeJson } from '../_shared/claude.ts';
 import { embed } from '../_shared/embed.ts';
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
-import { handler, json, requireUser } from '../_shared/http.ts';
+import { handler, json, limitUsage, requireUser } from '../_shared/http.ts';
 
 /** Embed the caller's notes that have no embedding yet (new notes since last ask). */
 async function backfill(sb: SupabaseClient) {
@@ -15,9 +15,11 @@ async function backfill(sb: SupabaseClient) {
 }
 
 handler(async (req) => {
-  const { sb } = await requireUser(req);
-  const { question } = await req.json();
+  const { sb, user } = await requireUser(req);
+  const { question } = await req.json().catch(() => ({}));
   if (!question || typeof question !== 'string') return json({ error: 'Ask a question' }, 400);
+  if (question.length > 1000) return json({ error: 'Question is too long' }, 400);
+  await limitUsage(user.id, 'claude-ask', 150);
   await backfill(sb);
   const [q] = await embed([question]);
   const { data: hits, error } = await sb.rpc('match_notes', { query_embedding: JSON.stringify(q), match_count: 12 });

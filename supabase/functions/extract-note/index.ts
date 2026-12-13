@@ -2,7 +2,7 @@
 // the app shows the split for the user to check and edit, then saves.
 import { z } from 'npm:zod@^4';
 import { claudeJson } from '../_shared/claude.ts';
-import { handler, json, requireUser } from '../_shared/http.ts';
+import { handler, json, limitUsage, requireUser } from '../_shared/http.ts';
 
 const Split = z.object({
   personName: z.string().nullable().describe('Full name of the person the note is about, as written, or null'),
@@ -27,10 +27,18 @@ Pick contactId only when the name clearly matches one contact; two possible matc
 goen never sends messages, so the reminder is for the user to act on.`;
 
 handler(async (req) => {
-  const { sb } = await requireUser(req);
-  const { text, timezone = 'Australia/Sydney' } = await req.json().catch(() => ({}));
+  const { sb, user } = await requireUser(req);
+  const body = await req.json().catch(() => ({}));
+  const text = body.text;
+  let timezone = typeof body.timezone === 'string' ? body.timezone.slice(0, 64) : 'Australia/Sydney';
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: timezone });
+  } catch {
+    timezone = 'Australia/Sydney';
+  }
   if (typeof text !== 'string' || !text.trim()) return json({ error: 'No text' }, 400);
   if (text.length > 4000) return json({ error: 'Note is too long' }, 400);
+  await limitUsage(user.id, 'claude-extract', 300);
 
   const { data: contacts } = await sb.from('contacts').select('id, display_name, company').order('updated_at', { ascending: false }).limit(500);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -47,6 +55,7 @@ handler(async (req) => {
 /** YYYY-MM-DD + hour in an IANA zone → ISO instant. */
 function localToIso(date: string, hour: number, tz: string) {
   const guess = new Date(`${date}T${String(Math.min(23, Math.max(0, hour))).padStart(2, '0')}:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(guess.getTime())) return new Date(Date.now() + 864e5).toISOString();
   const asLocal = new Date(guess.toLocaleString('en-US', { timeZone: tz }));
   const asUtc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(guess.getTime() - (asLocal.getTime() - asUtc.getTime())).toISOString();

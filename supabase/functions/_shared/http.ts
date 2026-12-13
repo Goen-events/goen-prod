@@ -33,6 +33,20 @@ export async function requireUser(req: Request) {
   return { sb, user: data.user };
 }
 
+/** Counts one use of `kind` for this user today; refuses with 429 past `limit`. Protects paid APIs. */
+export async function limitUsage(userId: string, kind: string, limit: number) {
+  const { data, error } = await adminClient().rpc('bump_usage', { p_owner: userId, p_kind: kind, p_limit: limit });
+  if (error) throw new Error(error.message);
+  if (data === false) throw new Response(JSON.stringify({ error: 'Daily limit reached. Try again tomorrow.' }), { status: 429, headers: { ...cors, 'Content-Type': 'application/json' } });
+}
+
+/** One-way hash of the caller's IP, for rate limits without storing the address. */
+export async function ipHash(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`goen:${ip}`));
+  return Array.from(new Uint8Array(bytes).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export function handler(fn: (req: Request) => Promise<Response>) {
   return Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });

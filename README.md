@@ -62,7 +62,8 @@ Public client keys go in `app.json` / `EXPO_PUBLIC_*`. Everything else is a Supa
 - Supabase's built-in email sender only delivers to your own team. Before inviting testers, add a custom SMTP provider (Authentication → Emails → SMTP), e.g. Resend.
 - Note search uses Supabase's built-in `gte-small` model, so it needs no key.
 
-- `swap-back` and `pick-time` are public endpoints. They validate input, but need rate limiting (per IP and per card/token) before launch.
+- `swap-back` is limited to 5 per visitor and 20 per card each hour; duplicates within a day are ignored. Claude calls are capped per user per day (300 note splits, 150 questions) and city search at 1000.
+- Security test (2026-12-12): row security blocks every cross-account read or write tried; child rows (card links, notes, reminders…) can only point at the user's own cards and contacts; app page names can't be taken as card links. Turn on leaked-password protection in Supabase Auth.
 - Edge functions typecheck with `deno check supabase/functions/*/index.ts` (run it from a folder without the app's `package.json`, or add a `deno.json`).
 
 ## Platform limits
