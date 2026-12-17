@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Camera, ImageIcon } from 'lucide-react-native';
 import { OnbHeader, StepIntro } from '@/components/OnbHeader';
 import { Screen } from '@/components/Screen';
@@ -14,6 +14,9 @@ import { colors } from '@/theme/tokens';
 /** Onboarding 4 · Profile photo: library or camera, uploaded to Supabase Storage. */
 export default function ProfilePhoto() {
   const { state, actions } = useGoen();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  // Opened from Edit profile: a standalone photo picker, not the next onboarding step.
+  const standalone = from === 'profile';
   const p = state.profile;
   const name = `${p.firstName} ${p.lastName}`.trim() || 'You';
   const hasPhoto = !!p.photo && !p.useInitials;
@@ -31,10 +34,13 @@ export default function ProfilePhoto() {
   };
   return (
     <Screen
-      header={<OnbHeader title="Profile photo" {...ONB.photo} onRight={() => saveAndExit(actions.finishOnboarding)} />}
+      header={standalone ? <OnbHeader title="Profile photo" right={null} /> : <OnbHeader title="Profile photo" {...ONB.photo} onRight={() => saveAndExit(actions.finishOnboarding)} />}
       footer={
         <>
-          <Button label="Continue" onPress={() => router.push('/links')} />
+          <Button label={standalone ? 'Done' : 'Continue'} onPress={() => (standalone ? router.back() : router.push('/links'))} />
+          {standalone ? (
+            hasPhoto ? <Button label="Remove photo, use my initials" kind="ghost" size="md" onPress={() => actions.updateProfile({ useInitials: true, photo: null })} /> : null
+          ) : (
           <Button
             label="Skip for now, use my initials"
             kind="ghost"
@@ -44,6 +50,7 @@ export default function ProfilePhoto() {
               router.push('/links');
             }}
           />
+          )}
         </>
       }
     >

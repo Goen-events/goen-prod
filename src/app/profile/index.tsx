@@ -8,6 +8,7 @@ import { Avatar, Card, Chip, Divider, IconButton, Row, Toggle } from '@/componen
 import { formatWheel, TimeWheel } from '@/components/WheelPicker';
 import { config } from '@/config';
 import { useGoen } from '@/data/store';
+import { choose } from '@/features/dialog';
 import { colors } from '@/theme/tokens';
 
 const chev = <ChevronRight size={18} color={colors.tan} />;
@@ -89,10 +90,19 @@ export default function ProfileScreen() {
           icon={LogOut}
           title="Log out"
           titleColor={colors.red}
-          onPress={() => {
-            actions.signOut();
-            router.replace('/welcome');
-          }}
+          onPress={() =>
+            choose('Log out of goen?', [
+              {
+                text: 'Log out',
+                style: 'destructive',
+                onPress: () => {
+                  actions.signOut();
+                  router.replace('/welcome');
+                },
+              },
+              { text: 'Cancel', style: 'cancel' },
+            ])
+          }
         />
       </Card>
     </Screen>

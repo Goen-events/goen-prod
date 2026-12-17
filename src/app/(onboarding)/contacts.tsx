@@ -8,7 +8,8 @@ import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card, Divider, IconTile } from '@/components/ui';
 import { PHONE_CONTACT_COUNT } from '@/data/seed';
-import { useGoen } from '@/data/store';
+import { isLive, useGoen } from '@/data/store';
+import { notify } from '@/features/dialog';
 import { runImport } from '@/features/contacts/sync';
 import { ONB } from '@/features/onboarding/flow';
 import { colors } from '@/theme/tokens';
@@ -24,21 +25,32 @@ export default function SyncContacts() {
   const [busy, setBusy] = useState(false);
 
   const sync = async () => {
-    setBusy(true);
-    const sources = [phone && 'phone', google && 'google'].filter(Boolean) as ('phone' | 'google')[];
-    for (const src of sources) {
-      const res = await runImport(src);
-      res.contacts.forEach((c) => {
-        if (!state.contacts.some((x) => x.name === c.name)) actions.addContact(c);
-      });
-      res.suggestions.forEach(({ forName, ...s }) => {
-        const c = state.contacts.find((x) => x.name === forName);
-        if (c) actions.addIdentity({ ...s, contactId: c.id });
-      });
+    // The import is still sample data: never put made-up people into a real account.
+    if (isLive(state)) {
+      notify('Contact sync is coming soon', 'We’ll bring in your phone and Google contacts in an upcoming update. Nothing was imported.');
+      router.push('/accounts');
+      return;
     }
-    actions.updateSettings({ contactsSynced: phone, googleContactsSynced: google });
-    setBusy(false);
-    router.push('/accounts');
+    setBusy(true);
+    try {
+      const sources = [phone && 'phone', google && 'google'].filter(Boolean) as ('phone' | 'google')[];
+      for (const src of sources) {
+        const res = await runImport(src);
+        res.contacts.forEach((c) => {
+          if (!state.contacts.some((x) => x.name === c.name)) actions.addContact(c);
+        });
+        res.suggestions.forEach(({ forName, ...s }) => {
+          const c = state.contacts.find((x) => x.name === forName);
+          if (c) actions.addIdentity({ ...s, contactId: c.id });
+        });
+      }
+      actions.updateSettings({ contactsSynced: phone, googleContactsSynced: google });
+      router.push('/accounts');
+    } catch (e) {
+      notify('Couldn’t sync contacts', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const source = (on: boolean, set: (v: boolean) => void, icon: React.ReactNode, title: string, sub: string) => (

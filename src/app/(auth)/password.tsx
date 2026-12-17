@@ -25,6 +25,7 @@ export default function CreatePassword() {
   const Eyecon = show ? EyeOff : Eye;
 
   const create = async () => {
+    if (!allOk || confirm !== pw || busy || !email) return;
     setBusy(true);
     setFailed(null);
     const r = await signUpWithEmail(email, pw);
@@ -65,7 +66,7 @@ export default function CreatePassword() {
             </View>
           ))}
         </View>
-        <Field label="Confirm password" value={confirm} onChangeText={setConfirm} secureTextEntry={!show} autoComplete="new-password" error={mismatch ? 'Passwords don’t match yet.' : null} />
+        <Field label="Confirm password" value={confirm} onChangeText={setConfirm} secureTextEntry={!show} autoComplete="new-password" onSubmitEditing={create} returnKeyType="done" error={mismatch ? 'Passwords don’t match yet.' : null} />
         {failed ? (
           <Txt variant="small" weight={700} color={colors.red}>
             {failed}

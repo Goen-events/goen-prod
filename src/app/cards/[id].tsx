@@ -33,7 +33,7 @@ export default function CardLinks() {
   };
 
   return (
-    <Screen header={<AuthHeader title="Card links" />} footer={<Button label={`Continue with ${picked.length} ${picked.length === 1 ? 'link' : 'links'}`} onPress={save} />}>
+    <Screen header={<AuthHeader title="Card links" />} footer={<Button label={picked.length ? `Continue with ${picked.length} ${picked.length === 1 ? 'link' : 'links'}` : 'Pick at least one link'} disabled={!picked.length} onPress={save} />}>
       <View style={{ gap: 8, marginTop: 24, marginBottom: 18 }}>
         <Txt variant="title">Choose ways to connect.</Txt>
         <Txt color={colors.muted}>Only selected links appear on this card. Hidden links stay on your profile.</Txt>

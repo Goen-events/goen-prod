@@ -8,6 +8,7 @@ import { addToWallet, cardUrl, shareCard } from '@/actions';
 import { Logo } from '@/components/Logo';
 import { Txt } from '@/components/Txt';
 import { IconButton } from '@/components/ui';
+import { NotFound } from '@/components/NotFound';
 import { config } from '@/config';
 import { useGoen } from '@/data/store';
 import { colors, MAX_WIDTH } from '@/theme/tokens';
@@ -22,9 +23,10 @@ export default function ShareCard() {
   const { state, actions } = useGoen();
   const insets = useSafeAreaInsets();
   const [id, setId] = useState(cardId || state.cards.at(-1)?.id);
-  const card = state.cards.find((c) => c.id === id) ?? state.cards.at(-1)!;
-  const url = cardUrl(card.slug);
+  const card = state.cards.find((c) => c.id === id) ?? state.cards.at(-1);
   const holder = `${state.profile.firstName} ${state.profile.lastName}`.trim();
+  if (!card) return <NotFound title="No card yet" body="Make a card on the Cards tab with the + button, then share it from here." />;
+  const url = cardUrl(card.slug);
 
   const wallet = async () => {
     const r = await addToWallet(card);

@@ -21,6 +21,7 @@ export default function EditProfile() {
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const [picked, setPicked] = useState(p.city);
+  const [place, setPlace] = useState<Place | null>(null);
   const searching = form.city.length >= 2 && form.city !== picked;
   useEffect(() => {
     if (!searching) return;
@@ -33,7 +34,10 @@ export default function EditProfile() {
   const shown = searching ? cities : [];
 
   const save = () => {
-    actions.updateProfile({ ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim() });
+    const city = form.city.trim();
+    // A picked suggestion brings its region; a typed-over city drops the old one.
+    const where = place && place.name === city ? { cityRegion: place.region, placeId: place.id } : city !== p.city ? { cityRegion: undefined, placeId: undefined } : {};
+    actions.updateProfile({ ...form, city, ...where, firstName: form.firstName.trim(), lastName: form.lastName.trim() });
     setToast(true);
     setTimeout(() => setToast(false), 1600);
   };
@@ -64,7 +68,7 @@ export default function EditProfile() {
     >
       <View style={{ alignItems: 'center', marginTop: 20, gap: 8 }}>
         <Avatar name={`${form.firstName} ${form.lastName}`} size={84} solid photo={p.useInitials ? null : p.photo} />
-        <Pressable onPress={() => router.push('/photo')}>
+        <Pressable onPress={() => router.push('/photo?from=profile')}>
           <Txt variant="small" weight={700} color={colors.red}>
             Change photo
           </Txt>
@@ -92,7 +96,7 @@ export default function EditProfile() {
                   label={`${c.name}, ${c.region.split(',')[0]}`}
                   onPress={() => {
                     setForm((f) => ({ ...f, city: c.name }));
-                    actions.updateProfile({ cityRegion: c.region, placeId: c.id });
+                    setPlace(c);
                     setPicked(c.name);
                   }}
                 />

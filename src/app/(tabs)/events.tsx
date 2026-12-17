@@ -92,6 +92,11 @@ export default function Events() {
 
       <SectionHeader title="Coming up" />
       <View style={{ gap: 10 }}>
+        {upcoming.length || live.length ? null : (
+          <Card onPress={() => router.push('/event/join')}>
+            <Txt variant="small">Nothing coming up yet. Tap Join to add an event with its code or link.</Txt>
+          </Card>
+        )}
         {upcoming.map((e) => (
           <Card key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <DateTile iso={e.startsAt} />

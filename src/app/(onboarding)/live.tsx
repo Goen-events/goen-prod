@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, Check } from 'lucide-react-native';
 import { cardUrl, shareCard } from '@/actions';
 import { GoenCardView } from '@/components/GoenCardView';
@@ -17,7 +17,8 @@ import { Image } from 'expo-image';
 export default function CardLive() {
   const { card: cardId } = useLocalSearchParams<{ card?: string }>();
   const { state } = useGoen();
-  const card = state.cards.find((c) => c.id === cardId) ?? state.cards.at(-1)!;
+  const card = state.cards.find((c) => c.id === cardId) ?? state.cards.at(-1);
+  if (!card) return <Redirect href="/card" />;
   const url = cardUrl(card.slug).replace('https://', '');
   return (
     <Screen

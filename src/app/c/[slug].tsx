@@ -44,7 +44,10 @@ export default function SharedCard() {
   useEffect(() => {
     if (demo || !slug) return;
     let alive = true;
-    supabase.rpc('public_card', { p_slug: String(slug).toLowerCase() }).then(({ data }) => alive && setRemote((data as PublicCard | null) ?? null));
+    // A failed request shows "not available" instead of spinning forever.
+    Promise.resolve(supabase.rpc('public_card', { p_slug: String(slug).toLowerCase() }))
+      .then(({ data }) => alive && setRemote((data as PublicCard | null) ?? null))
+      .catch(() => alive && setRemote(null));
     return () => {
       alive = false;
     };

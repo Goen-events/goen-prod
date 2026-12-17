@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Sparkle } from 'lucide-react-native';
 import { Field } from '@/components/Field';
 import { OnbHeader, StepIntro } from '@/components/OnbHeader';
@@ -14,6 +14,8 @@ import { colors, radius } from '@/theme/tokens';
 /** Onboarding 3 · Your story: headline (60) and short bio (160) with counters. */
 export default function YourStory() {
   const { state, actions } = useGoen();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const next = () => (from === 'review' ? router.back() : router.push('/photo'));
   const [headline, setHeadline] = useState(state.profile.headline);
   const [bio, setBio] = useState(state.profile.bio);
   const save = () => actions.updateProfile({ headline: headline.trim(), bio: bio.trim() });
@@ -22,8 +24,8 @@ export default function YourStory() {
       header={<OnbHeader title="Your story" {...ONB.story} onRight={() => { save(); saveAndExit(actions.finishOnboarding); }} />}
       footer={
         <>
-          <Button label="Continue" onPress={() => { save(); router.push('/photo'); }} />
-          <Button label="Skip for now" kind="ghost" size="md" onPress={() => router.push('/photo')} />
+          <Button label="Continue" onPress={() => { save(); next(); }} />
+          {from === 'review' ? null : <Button label="Skip for now" kind="ghost" size="md" onPress={next} />}
         </>
       }
     >

@@ -34,7 +34,8 @@ export async function verifySignupCode(email: string, token: string): Promise<Au
 }
 
 export async function resendSignupCode(email: string) {
-  await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: redirectTo() } });
+  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: redirectTo() } });
+  if (error) throw new Error(friendly(error.message));
 }
 
 export async function logInWithEmail(email: string, password: string): Promise<AuthResult> {

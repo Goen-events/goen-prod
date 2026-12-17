@@ -93,10 +93,10 @@ export default function Person() {
               <PlatformIcon platform={p} size={18} />
             </Pressable>
           ))}
-          <Pressable onPress={() => setAdding('linkedin')} style={{ height: 42, borderRadius: 21, borderWidth: 1.2, borderStyle: 'dashed', borderColor: colors.tan, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Plus size={15} color={colors.red} />
+          <Pressable onPress={() => (adding ? (setAdding(null), setHandle(''), setHandleErr(null)) : setAdding(c.phone ? 'linkedin' : 'whatsapp'))} accessibilityRole="button" style={{ height: 42, borderRadius: 21, borderWidth: 1.2, borderStyle: 'dashed', borderColor: colors.tan, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Plus size={15} color={colors.red} style={adding ? { transform: [{ rotate: '45deg' }] } : undefined} />
             <Txt variant="small" weight={700} color={colors.red}>
-              Add platform
+              {adding ? 'Cancel' : 'Add platform'}
             </Txt>
           </Pressable>
         </View>
@@ -127,7 +127,9 @@ export default function Person() {
       ) : null}
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-        {action(platformLabel[primary], <PlatformIcon platform={primary} size={18} color={colors.white} />, () => openChat(c, primary), true)}
+        {channels.length
+          ? action(platformLabel[primary], <PlatformIcon platform={primary} size={18} color={colors.white} />, () => openChat(c, primary), true)
+          : action('Add contact', <Plus size={18} color={colors.white} />, () => setAdding('whatsapp'), true)}
         {action('Suggest times', <CalendarDays size={18} color={colors.red} />, () => router.push(`/propose/${c.id}`))}
         {action('Add context', <Mic size={18} color={colors.red} />, () => router.push({ pathname: '/checkin/note', params: { contact: c.id, kind: 'context' } }))}
       </View>

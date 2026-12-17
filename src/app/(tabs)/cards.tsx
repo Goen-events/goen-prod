@@ -78,7 +78,7 @@ export default function Cards() {
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 4 }}>
-        <Txt variant="tiny">{hint ? 'Tap a card behind to bring it forward' : 'Tap the front card to share it'}</Txt>
+        <Txt variant="tiny">{hint && cards.length > 1 ? 'Tap a card behind to bring it forward' : 'Tap the front card to share it'}</Txt>
         {front ? (
           <Pressable onPress={() => router.push(`/cards/${front.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} hitSlop={8}>
             <SlidersHorizontal size={14} color={colors.red} />

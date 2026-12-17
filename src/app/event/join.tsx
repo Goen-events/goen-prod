@@ -18,7 +18,8 @@ import { colors, fonts } from '@/theme/tokens';
  */
 export default function JoinEvent() {
   const { state, actions } = useGoen();
-  const [url, setUrl] = useState('lu.ma/founders-after-dark');
+  // The sample link is only for the demo; real users start with an empty field.
+  const [url, setUrl] = useState(state.session.demo ? 'lu.ma/founders-after-dark' : '');
   const [findable, setFindable] = useState(true);
   const [goal, setGoal] = useState(state.attendance.find((a) => a.goal)?.goal ?? '');
   const match: GoenEvent | undefined = state.events.find((e) => e.url && url.trim().replace(/^https?:\/\//, '').startsWith(e.url));
@@ -32,7 +33,7 @@ export default function JoinEvent() {
   };
 
   return (
-    <Screen footer={<Button label="Join event" disabled={!found} onPress={join} />}>
+    <Screen footer={<Button label={found ? 'Join event' : 'Paste an event link to join'} disabled={!found} onPress={join} />}>
       <View style={{ marginTop: 16 }}>
         <IconButton icon={ChevronLeft} label="Back" onPress={() => router.back()} />
       </View>

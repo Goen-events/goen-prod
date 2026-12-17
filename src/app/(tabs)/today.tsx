@@ -106,6 +106,11 @@ export default function Today() {
       ) : null}
 
       <SectionHeader title="Coming up" action="All events" onAction={() => router.push('/events')} />
+      {coming.length ? null : (
+        <Card onPress={() => router.push('/event/join')}>
+          <Txt variant="small">No events coming up. Tap to join one with a code or link.</Txt>
+        </Card>
+      )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 24 }} style={{ marginHorizontal: -24, paddingHorizontal: 24 }}>
         {coming.map((e) => (
           <Card key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ width: 172, gap: 12 }}>

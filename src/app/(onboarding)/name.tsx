@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin, X } from 'lucide-react-native';
 import { Field } from '@/components/Field';
 import { OnbHeader, StepIntro } from '@/components/OnbHeader';
@@ -17,8 +17,11 @@ export default function AboutYou() {
   const { state, actions } = useGoen();
   const [first, setFirst] = useState(state.profile.firstName);
   const [last, setLast] = useState(state.profile.lastName);
-  const [city, setCity] = useState('');
-  const [picked, setPicked] = useState<Place | null>(null);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const p0 = state.profile;
+  // Keep the saved city when coming back to this step.
+  const [city, setCity] = useState(p0.city ?? '');
+  const [picked, setPicked] = useState<Place | null>(p0.city && p0.cityRegion ? { id: p0.placeId ?? p0.city, name: p0.city, region: p0.cityRegion } : null);
   const [results, setResults] = useState<Place[]>([]);
   const [focus, setFocus] = useState<string | null>(null);
 
@@ -38,7 +41,7 @@ export default function AboutYou() {
   return (
     <Screen
       header={<OnbHeader title="About you" {...ONB.name} onRight={() => { save(); saveAndExit(actions.finishOnboarding); }} />}
-      footer={<Button label="Continue" disabled={!ok} onPress={() => { save(); actions.ensureHandle().catch(() => {}); router.push('/story'); }} />}
+      footer={<Button label="Continue" disabled={!ok} onPress={() => { save(); actions.ensureHandle().catch(() => {}); if (from === 'review') router.back(); else router.push('/story'); }} />}
     >
       <StepIntro title="What should we call you?" body="This is what people see when you share a card." />
       <View style={{ gap: 18 }}>

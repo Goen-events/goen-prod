@@ -7,7 +7,8 @@ import { OnbHeader, StepIntro } from '@/components/OnbHeader';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Button, Card, Divider, IconTile } from '@/components/ui';
-import { useGoen } from '@/data/store';
+import { isLive, useGoen } from '@/data/store';
+import { notify } from '@/features/dialog';
 import { runImport } from '@/features/contacts/sync';
 import { ONB } from '@/features/onboarding/flow';
 import { colors } from '@/theme/tokens';
@@ -32,6 +33,7 @@ export default function Accounts() {
   };
 
   const importCsv = async () => {
+    if (isLive(state)) return notify('LinkedIn import is coming soon', 'Uploading Connections.csv arrives in an upcoming update. Nothing was imported.');
     setCsv('busy');
     const res = await runImport('linkedin_csv');
     res.suggestions.forEach(({ forName, ...s }) => {

@@ -16,7 +16,7 @@ export default function Welcome() {
       footer={
         <>
           <Button label="Create an account" onPress={() => router.push('/sign-up')} />
-          <Button label="I already have an account" kind="secondary" onPress={() => router.push('/log-in')} />
+          <Button label="Log in" kind="secondary" onPress={() => router.push('/log-in')} />
           <Pressable
             onPress={() => {
               actions.startDemo();

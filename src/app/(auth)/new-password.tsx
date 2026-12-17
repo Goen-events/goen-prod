@@ -7,12 +7,14 @@ import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
-import { supabase } from '@/data/supabase';
+import { useGoen } from '@/data/store';
+import { clearRecoveryLink, recoveryLink, supabase } from '@/data/supabase';
 import { passwordRules } from '@/features/profile/validate';
 import { colors } from '@/theme/tokens';
 
 /** Opened from the "reset your password" email: the link signs the user in, then they choose a new password. */
 export default function NewPassword() {
+  const { state } = useGoen();
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,12 +27,30 @@ export default function NewPassword() {
     setFailed(null);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) return setFailed(error.message);
+    if (error) return setFailed(/session/i.test(error.message) ? 'This reset link has expired. Go back and ask for a new one.' : error.message);
+    clearRecoveryLink();
     router.replace('/');
   };
 
+  const leave = () => {
+    clearRecoveryLink();
+    router.replace('/welcome');
+  };
+
+  // The link failed (expired or already used), or it never signed anyone in.
+  const linkError = recoveryLink()?.error ?? (state.ready && !state.session.signedIn ? 'This reset link has expired or was already used. Ask for a new one.' : null);
+  if (linkError)
+    return (
+      <Screen header={<AuthHeader left="Close" title="New password" onLeft={leave} />} footer={<Button label="Back to log in" onPress={() => { clearRecoveryLink(); router.replace('/log-in'); }} />}>
+        <View style={{ gap: 8, marginTop: 28 }}>
+          <Txt variant="title">Link expired</Txt>
+          <Txt color={colors.muted}>{linkError} On the log-in screen, enter your email, then tap “Forgot your password?”.</Txt>
+        </View>
+      </Screen>
+    );
+
   return (
-    <Screen header={<AuthHeader title="New password" />} footer={<Button label={busy ? 'Saving…' : 'Save new password'} disabled={!ok || busy} onPress={save} />}>
+    <Screen header={<AuthHeader left="Cancel" title="New password" onLeft={leave} />} footer={<Button label={busy ? 'Saving…' : 'Save new password'} disabled={!ok || busy || !state.ready} onPress={save} />}>
       <View style={{ gap: 8, marginTop: 28, marginBottom: 24 }}>
         <Txt variant="title">Choose a new password</Txt>
         <Txt color={colors.muted}>You’ll use it with your email from now on.</Txt>

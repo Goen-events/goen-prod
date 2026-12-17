@@ -7,6 +7,7 @@ import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
 import { resendSignupCode, verifySignupCode } from '@/features/auth';
+import { notify } from '@/features/dialog';
 import { colors, fonts } from '@/theme/tokens';
 
 /**
@@ -29,9 +30,10 @@ export default function Verify() {
     return () => clearTimeout(t);
   }, [left]);
 
-  const submit = async () => {
+  const submit = async (value = code) => {
+    if (busy || value.length < 6) return;
     setBusy(true);
-    const r = await verifySignupCode(to, code);
+    const r = await verifySignupCode(to, value);
     setBusy(false);
     if (!r.ok) {
       setError(true);
@@ -44,7 +46,7 @@ export default function Verify() {
   return (
     <Screen
       header={<AuthHeader title="Verify" />}
-      footer={<Button label={busy ? 'Checking…' : 'Verify code'} disabled={code.length < 6 || busy} onPress={submit} />}
+      footer={<Button label={busy ? 'Checking…' : 'Verify code'} disabled={code.length < 6 || busy} onPress={() => submit()} />}
     >
       <View style={{ gap: 8, marginTop: 28, marginBottom: 28 }}>
         <Txt variant="title">{via === 'phone' ? 'Check your messages' : 'Check your email'}</Txt>
@@ -81,7 +83,10 @@ export default function Verify() {
         value={code}
         onChangeText={(t) => {
           setError(false);
-          setCode(t.replace(/\D/g, '').slice(0, 6));
+          const next = t.replace(/\D/g, '').slice(0, 6);
+          setCode(next);
+          // Pasted or autofilled codes submit by themselves.
+          if (next.length === 6 && code.length < 6) submit(next);
         }}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
@@ -95,7 +100,11 @@ export default function Verify() {
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
           <AlertCircle size={16} color={colors.red} />
           <Txt variant="small" weight={700} color={colors.ink}>
-            {message && !/expired|invalid/i.test(message) ? message : 'That code doesn’t match. Try again.'}
+            {message && /expired/i.test(message)
+              ? 'That code has expired. Tap “Resend code” for a new one.'
+              : message && !/invalid/i.test(message)
+                ? message
+                : 'That code doesn’t match. Try again.'}
           </Txt>
         </View>
       ) : null}
@@ -103,7 +112,19 @@ export default function Verify() {
         {left > 0 ? (
           <Txt variant="small">Resend code in 0:{String(left).padStart(2, '0')}</Txt>
         ) : (
-          <Pressable onPress={() => { setLeft(30); resendSignupCode(to); }}>
+          <Pressable
+            onPress={async () => {
+              setLeft(30);
+              setCode('');
+              setError(false);
+              try {
+                await resendSignupCode(to);
+                notify('New code sent', `Check ${to} for a fresh 6-digit code.`);
+              } catch (e) {
+                notify('Couldn’t resend the code', (e as Error).message);
+              }
+            }}
+          >
             <Txt variant="small" weight={800} color={colors.red}>
               Resend code
             </Txt>

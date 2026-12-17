@@ -73,8 +73,8 @@ function profileRow(p: Partial<Profile>): Row {
   if (p.headline !== undefined) r.headline = p.headline;
   if (p.bio !== undefined) r.bio = p.bio.slice(0, 160);
   if (p.city !== undefined) r.city = p.city;
-  if (p.cityRegion !== undefined) r.city_region = p.cityRegion;
-  if (p.placeId !== undefined) r.place_id = p.placeId;
+  if ('cityRegion' in p) r.city_region = p.cityRegion ?? null;
+  if ('placeId' in p) r.place_id = p.placeId ?? null;
   if (p.photo !== undefined) r.photo_url = typeof p.photo === 'string' ? p.photo : null;
   if (p.useInitials !== undefined) r.use_initials = p.useInitials;
   if (p.links !== undefined) r.links = p.links;

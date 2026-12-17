@@ -18,6 +18,12 @@ export default function People() {
   const params = useLocalSearchParams<{ filter?: PeopleFilter }>();
   const [q, setQ] = useState('');
   const [f, setF] = useState<PeopleFilter>(params.filter ?? 'all');
+  // The tab stays mounted, so follow "See all" links that arrive with a new filter.
+  const [seenFilter, setSeenFilter] = useState(params.filter);
+  if (params.filter !== seenFilter) {
+    setSeenFilter(params.filter);
+    if (params.filter) setF(params.filter);
+  }
   const list = filterPeople(state, q, f);
   const withReminder = new Set(openReminders(state).map((r) => r.contactId)).size;
   const thisMonth = state.contacts.filter((c) => c.metOn && isThisMonth(c.metOn)).length;

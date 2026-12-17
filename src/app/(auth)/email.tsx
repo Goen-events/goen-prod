@@ -16,12 +16,13 @@ export default function EmailEntry() {
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
   const ok = validateEmail(email);
+  const next = () => ok && router.push({ pathname: mode === 'login' ? '/log-in-password' : '/password', params: { email: email.trim() } });
   const error = touched && email.length > 0 && !ok ? 'Enter a valid email, like you@example.com.' : null;
 
   return (
     <Screen
       header={<AuthHeader title={mode === 'login' ? 'Log in' : 'Sign up'} />}
-      footer={<Button label="Continue" disabled={!ok} onPress={() => router.push({ pathname: mode === 'login' ? '/log-in-password' : '/password', params: { email: email.trim() } })} />}
+      footer={<Button label="Continue" disabled={!ok} onPress={next} />}
     >
       <View style={{ gap: 8, marginTop: 28, marginBottom: 24 }}>
         <Txt variant="title">What’s your email?</Txt>
@@ -32,6 +33,8 @@ export default function EmailEntry() {
         value={email}
         onChangeText={setEmail}
         onBlur={() => setTouched(true)}
+        onSubmitEditing={next}
+        returnKeyType="next"
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"

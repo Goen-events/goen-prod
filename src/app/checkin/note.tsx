@@ -9,6 +9,7 @@ import { Avatar, Chip } from '@/components/ui';
 import { contactById, firstName, notesFor, openRemindersFor } from '@/data/selectors';
 import { useGoen } from '@/data/store';
 import { at, weekday } from '@/data/time';
+import { choose } from '@/features/dialog';
 import { colors, fonts, MAX_WIDTH } from '@/theme/tokens';
 
 /**
@@ -23,7 +24,8 @@ export default function NoteSheet() {
   const c = contactById(state, contactId);
   const [kind, setKind] = useState<'context' | 'reminder'>(kindParam);
   const existingNote = notesFor(state, contactId).find((n) => !event || n.eventId === event);
-  const existingRem = openRemindersFor(state, contactId)[0];
+  // Check-in (with an event) updates the open reminder; "+ Add" on a person always makes a new one.
+  const existingRem = event ? openRemindersFor(state, contactId)[0] : undefined;
   const [text, setText] = useState(kind === 'context' ? '' : existingRem?.why ?? '');
   const [voice, setVoice] = useState(false);
   const [when, setWhen] = useState(existingRem?.dueAt ?? at(1, 9));
@@ -37,6 +39,14 @@ export default function NoteSheet() {
   ];
 
   const close = () => (router.canGoBack() ? router.back() : router.replace(`/person/${c.id}`));
+  const cancel = () => {
+    const initial = kind === 'reminder' ? existingRem?.why ?? '' : '';
+    if (!text.trim() || text.trim() === initial.trim()) return close();
+    choose('Discard this note?', [
+      { text: 'Discard', style: 'destructive', onPress: close },
+      { text: 'Keep writing', style: 'cancel' },
+    ]);
+  };
   const done = () => {
     const t = text.trim();
     if (t) {
@@ -52,7 +62,7 @@ export default function NoteSheet() {
       <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, paddingTop: 14, paddingHorizontal: 24 }}>
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.tanSoft, marginBottom: 14 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable onPress={close} hitSlop={10}>
+          <Pressable onPress={cancel} hitSlop={10}>
             <Txt weight={500} color={colors.muted}>
               Cancel
             </Txt>
@@ -88,7 +98,7 @@ export default function NoteSheet() {
           onChangeText={setText}
           multiline
           autoFocus
-          placeholder={kind === 'context' ? 'What they do, what they need, how you met…' : 'Send her the quote'}
+          placeholder={kind === 'context' ? 'What they do, what they need, how you met…' : 'Send them the quote'}
           placeholderTextColor={colors.tan}
           accessibilityLabel={kind === 'context' ? 'Context' : 'Reminder'}
           style={{ marginTop: 14, fontFamily: fonts[500], fontSize: 19, lineHeight: 27, color: colors.ink, minHeight: 160, textAlignVertical: 'top', outlineStyle: 'none' } as object}
@@ -108,7 +118,7 @@ export default function NoteSheet() {
       </View>
       <View style={{ position: 'absolute', bottom: insets.bottom + 24, left: 0, right: 0 }}>
         <DictatePill
-          sample={kind === 'context' ? 'Wants a quote for a launch site in Feb.' : 'Send her the quote.'}
+          sample={kind === 'context' ? 'Wants a quote for a launch site in Feb.' : 'Send them the quote.'}
           onText={(t) => {
             setVoice(true);
             setText(t);

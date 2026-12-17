@@ -7,7 +7,7 @@ import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Button } from '@/components/ui';
-import { logInWithEmail, sendPasswordReset } from '@/features/auth';
+import { logInWithEmail, resendSignupCode, sendPasswordReset } from '@/features/auth';
 import { notify } from '@/features/dialog';
 import { colors } from '@/theme/tokens';
 
@@ -25,12 +25,23 @@ export default function LogInPassword() {
     setFailed(null);
     const r = await logInWithEmail(email, pw);
     setBusy(false);
-    if (!r.ok) return setFailed(r.error);
+    if (!r.ok) {
+      // Signed up but never confirmed: send a fresh code and take them to enter it.
+      if (/confirm your email/i.test(r.error)) {
+        await resendSignupCode(email).catch(() => {});
+        return router.push({ pathname: '/verify', params: { via: 'email', to: email } });
+      }
+      return setFailed(r.error);
+    }
     router.replace('/');
   };
 
+  const [sending, setSending] = useState(false);
   const forgot = async () => {
+    if (sending || !email) return;
+    setSending(true);
     const r = await sendPasswordReset(email);
+    setSending(false);
     notify(r.ok ? 'Check your email' : 'Couldn’t send the reset email', r.ok ? `We sent a link to ${email} to set a new password.` : r.error);
   };
 
@@ -59,9 +70,9 @@ export default function LogInPassword() {
           </Pressable>
         }
       />
-      <Pressable onPress={forgot} style={{ marginTop: 18, alignSelf: 'flex-start' }}>
-        <Txt variant="small" weight={800} color={colors.ink}>
-          Forgot your password?
+      <Pressable onPress={forgot} disabled={sending} hitSlop={10} accessibilityRole="button" style={{ marginTop: 18, alignSelf: 'flex-start' }}>
+        <Txt variant="small" weight={800} color={sending ? colors.muted : colors.ink}>
+          {sending ? 'Sending reset link…' : 'Forgot your password?'}
         </Txt>
       </Pressable>
     </Screen>

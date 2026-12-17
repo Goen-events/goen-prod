@@ -23,7 +23,7 @@ export default function Publishing() {
   const { actions } = useGoen();
   const [states, setStates] = useState<StepState[]>(['working', 'waiting', 'waiting']);
   const [pct, setPct] = useState(8);
-  const [retry, setRetry] = useState(0);
+  const retry = 0;
   const cancelled = useRef(false);
 
   useEffect(() => {
@@ -31,9 +31,9 @@ export default function Publishing() {
     const t = (ms: number, fn: () => void) => timers.push(setTimeout(() => !cancelled.current && fn(), ms));
     t(500, () => { setStates(['done', 'working', 'waiting']); setPct(38); });
     t(1000, () => { setStates(['done', 'done', 'working']); setPct(64); });
-    t(1500, () => { setStates(['done', 'done', 'retrying']); setRetry(2); setPct(72); });
-    t(2400, () => { setStates(['done', 'done', 'done']); setPct(100); });
-    t(2900, () => {
+    // No fake "connection interrupted" retry: real users read it as an error.
+    t(1600, () => { setStates(['done', 'done', 'done']); setPct(100); });
+    t(2100, () => {
       if (card) actions.updateCard(card, { published: true });
       router.replace({ pathname: '/live', params: { card } });
     });

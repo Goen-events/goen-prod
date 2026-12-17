@@ -41,7 +41,7 @@ export default function ReviewProfile() {
             <Txt variant="label">{r.label}</Txt>
             <Txt color={r.value.startsWith('Not') || r.value === 'None yet' ? colors.muted : colors.ink}>{r.value}</Txt>
           </View>
-          <Pressable onPress={() => router.push(r.href)} hitSlop={8}>
+          <Pressable onPress={() => router.push(`${r.href}?from=review` as Href)} hitSlop={8}>
             <Txt variant="small" weight={800} color={colors.ink}>
               Edit
             </Txt>
